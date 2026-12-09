@@ -125,6 +125,73 @@ struct CursorSpring {
 
 }
 
+final class CursorCaptionView: NSView {
+
+    static let font = NSFont.systemFont(ofSize: 12, weight: .semibold)
+
+    static let padding = NSSize(width: 7, height: 3)
+
+    var text = "" {
+        didSet {
+            needsDisplay = true
+        }
+    }
+
+    private var attributedText: NSAttributedString {
+        NSAttributedString(string: text, attributes: [
+            .font: CursorCaptionView.font,
+            .foregroundColor: NSColor.white,
+        ])
+    }
+
+    var pillSize: NSSize {
+        let textSize = attributedText.size()
+        return NSSize(
+            width: ceil(textSize.width) + CursorCaptionView.padding.width * 2,
+            height: ceil(textSize.height) + CursorCaptionView.padding.height * 2
+        )
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let pill = NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2)
+        NSColor.controlAccentColor.setFill()
+        pill.fill()
+        attributedText.draw(at: NSPoint(x: CursorCaptionView.padding.width, y: CursorCaptionView.padding.height))
+    }
+
+}
+
+final class CursorCaptionWindow: NSPanel {
+
+    let captionView = CursorCaptionView()
+
+    init() {
+        super.init(
+            contentRect: .zero,
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        ignoresMouseEvents = true
+        hidesOnDeactivate = false
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
+        contentView = captionView
+    }
+
+    override var canBecomeKey: Bool {
+        false
+    }
+
+    override var canBecomeMain: Bool {
+        false
+    }
+
+}
+
 @MainActor
 final class CursorMarker: NSObject {
 
@@ -133,6 +200,14 @@ final class CursorMarker: NSObject {
     private let window = CursorMarkerWindow()
 
     private let ghost = CursorMarkerWindow()
+
+    private let captionWindow = CursorCaptionWindow()
+
+    var caption: String? {
+        didSet {
+            updateCaption()
+        }
+    }
 
     private var spring = CursorSpring(at: NSEvent.mouseLocation)
 
@@ -157,6 +232,7 @@ final class CursorMarker: NSObject {
         super.init()
         ghost.alphaValue = CursorMarker.ghostOpacity
         window.level = NSWindow.Level(rawValue: ghost.level.rawValue + 1)
+        captionWindow.level = window.level
     }
 
     func show() {
@@ -180,6 +256,7 @@ final class CursorMarker: NSObject {
 
     func hide() {
         stopAnimating()
+        caption = nil
         window.orderOut(nil)
         SystemCursor.show()
 
@@ -207,6 +284,26 @@ final class CursorMarker: NSObject {
         stopAnimating()
         spring.snap(to: location)
         window.moveTip(to: location)
+        positionCaption()
+    }
+
+    private func updateCaption() {
+        guard let caption = caption, !caption.isEmpty, window.isVisible else {
+            captionWindow.orderOut(nil)
+            return
+        }
+
+        captionWindow.captionView.text = caption
+        captionWindow.setContentSize(captionWindow.captionView.pillSize)
+        positionCaption()
+        captionWindow.orderFrontRegardless()
+    }
+
+    private func positionCaption() {
+        captionWindow.setFrameOrigin(NSPoint(
+            x: spring.position.x + 16,
+            y: spring.position.y - 22 - captionWindow.frame.height
+        ))
     }
 
     private func glide(to location: NSPoint) {
@@ -258,6 +355,7 @@ final class CursorMarker: NSObject {
 
         spring.step(by: CGFloat(max(0, deltaTime)))
         window.moveTip(to: spring.position)
+        positionCaption()
 
         if spring.isSettled {
             stopAnimating()

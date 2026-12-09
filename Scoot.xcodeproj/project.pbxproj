@@ -55,6 +55,7 @@
 		E5BD595826615DB700BB5181 /* KeyboardInputWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5BD595726615DB700BB5181 /* KeyboardInputWindow.swift */; };
 		E5BD595A26615E5600BB5181 /* KeyboardInputWindow+Delegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5BD595926615E5600BB5181 /* KeyboardInputWindow+Delegate.swift */; };
 		E5BD595C26615F5300BB5181 /* JumpWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5BD595B26615F5300BB5181 /* JumpWindow.swift */; };
+		C0A1B2C3D4E5F60718293A08 /* KeyboardInputWindow+LabelSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B2C3D4E5F60718293A07 /* KeyboardInputWindow+LabelSearch.swift */; };
 		C0A1B2C3D4E5F60718293A06 /* SystemCursor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B2C3D4E5F60718293A05 /* SystemCursor.swift */; };
 		C0A1B2C3D4E5F60718293A02 /* CursorMarker.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B2C3D4E5F60718293A01 /* CursorMarker.swift */; };
 		C0A1B2C3D4E5F60718293A04 /* ScreenBorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B2C3D4E5F60718293A03 /* ScreenBorderView.swift */; };
@@ -136,6 +137,7 @@
 		E5BD595726615DB700BB5181 /* KeyboardInputWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardInputWindow.swift; sourceTree = "<group>"; };
 		E5BD595926615E5600BB5181 /* KeyboardInputWindow+Delegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KeyboardInputWindow+Delegate.swift"; sourceTree = "<group>"; };
 		E5BD595B26615F5300BB5181 /* JumpWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JumpWindow.swift; sourceTree = "<group>"; };
+		C0A1B2C3D4E5F60718293A07 /* KeyboardInputWindow+LabelSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KeyboardInputWindow+LabelSearch.swift"; sourceTree = "<group>"; };
 		C0A1B2C3D4E5F60718293A05 /* SystemCursor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemCursor.swift; sourceTree = "<group>"; };
 		C0A1B2C3D4E5F60718293A01 /* CursorMarker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorMarker.swift; sourceTree = "<group>"; };
 		C0A1B2C3D4E5F60718293A03 /* ScreenBorderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenBorderView.swift; sourceTree = "<group>"; };
@@ -235,6 +237,7 @@
 				E567972A27B16125003EEBA8 /* GlobalKeybindings.swift */,
 				E5497A08277D5AD1006EA19B /* JumpMode.swift */,
 				E5BD595B26615F5300BB5181 /* JumpWindow.swift */,
+				C0A1B2C3D4E5F60718293A07 /* KeyboardInputWindow+LabelSearch.swift */,
 				C0A1B2C3D4E5F60718293A05 /* SystemCursor.swift */,
 				C0A1B2C3D4E5F60718293A01 /* CursorMarker.swift */,
 				C0A1B2C3D4E5F60718293A03 /* ScreenBorderView.swift */,
@@ -457,6 +460,7 @@
 				E5B1DE4126686E5B00F1AA77 /* KeyboardInputWindow+UI.swift in Sources */,
 				E50A612F27A03E4B00D970EF /* Log.swift in Sources */,
 				E5BD595C26615F5300BB5181 /* JumpWindow.swift in Sources */,
+				C0A1B2C3D4E5F60718293A08 /* KeyboardInputWindow+LabelSearch.swift in Sources */,
 				C0A1B2C3D4E5F60718293A06 /* SystemCursor.swift in Sources */,
 				C0A1B2C3D4E5F60718293A02 /* CursorMarker.swift in Sources */,
 				C0A1B2C3D4E5F60718293A04 /* ScreenBorderView.swift in Sources */,

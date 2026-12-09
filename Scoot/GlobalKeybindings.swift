@@ -19,6 +19,11 @@ extension KeyboardShortcuts.Name {
         default: .init(.l, modifiers: [.command, .shift])
     )
 
+    static let useLabelSearch = Self(
+        "useLabelSearch",
+        default: .init(.semicolon, modifiers: [.command, .shift])
+    )
+
 }
 
 
@@ -41,6 +46,10 @@ struct GlobalKeybindings {
 
         KeyboardShortcuts.onKeyUp(for: .useFreestyleNavigation) {
             appDelegate?.bringToForeground(using: .freestyle)
+        }
+
+        KeyboardShortcuts.onKeyUp(for: .useLabelSearch) {
+            appDelegate?.bringToForeground(using: .label)
         }
 
     }

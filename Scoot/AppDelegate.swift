@@ -300,7 +300,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         let activeJumpMode = self.inputWindow.activeJumpMode
 
-        if let app = self.currentApp , activeJumpMode == .element {
+        if let app = self.currentApp , activeJumpMode == .element || activeJumpMode == .label {
             // For performance reasons, only traverse the accessibility tree if
             // the user is actually using the element-based navigation mode.
             // See https://github.com/mjrusso/scoot/issues/26 for more details.
