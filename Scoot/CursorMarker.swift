@@ -127,7 +127,11 @@ struct CursorSpring {
 
 final class CursorMarker: NSObject {
 
+    static let ghostOpacity: CGFloat = 0.2
+
     private let window = CursorMarkerWindow()
+
+    private let ghost = CursorMarkerWindow()
 
     private var spring = CursorSpring(at: NSEvent.mouseLocation)
 
@@ -147,6 +151,12 @@ final class CursorMarker: NSObject {
         .rightMouseDragged,
         .otherMouseDragged,
     ]
+
+    override init() {
+        super.init()
+        ghost.alphaValue = CursorMarker.ghostOpacity
+        window.level = NSWindow.Level(rawValue: ghost.level.rawValue + 1)
+    }
 
     func show() {
         snap(to: NSEvent.mouseLocation)
@@ -200,6 +210,8 @@ final class CursorMarker: NSObject {
 
     private func glide(to location: NSPoint) {
         spring.target = location
+        ghost.moveTip(to: location)
+        ghost.orderFrontRegardless()
         startAnimating()
     }
 
@@ -231,6 +243,7 @@ final class CursorMarker: NSObject {
         fallbackTimer?.invalidate()
         fallbackTimer = nil
         lastFrameTime = nil
+        ghost.orderOut(nil)
     }
 
     @available(macOS 14.0, *)
