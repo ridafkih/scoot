@@ -79,7 +79,7 @@ When Scoot is in the foreground:
 
 * You can double-click with the left mouse button (at the current cursor location) by hitting the Shift and Return keys together (⇧↵).
 
-* Arrow keys move the cursor in three sizes: on their own by a fine step, with ⌥ by one grid cell, and with ⌃ by four grid cells. (macOS uses ⌃ and the arrow keys for Spaces and Mission Control by default; turn those shortcuts off in System Settings → Keyboard → Keyboard Shortcuts → Mission Control to use them in Scoot.)
+* Arrow keys move the cursor in three sizes: on their own by a fine step, with ⌥ by one grid cell, and with ⌃ by four grid cells. While Scoot is open it takes ⌃ and the arrow keys ahead of Spaces and Mission Control, which get them back once Scoot closes.
 
 * You can scroll by pressing ⇧ with the arrow key pointing in the desired direction, adding ⌥ to scroll ten times as far. Fn and an arrow key (the Page Up, Page Down, Home and End keys) also scroll, in three sizes: on their own by a little, with ⌥ by ten times as much, and with ⇧ by most of a screen.
 

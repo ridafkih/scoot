@@ -43,7 +43,7 @@ extension KeyboardInputWindow {
             return
         }
 
-        if handleArrowOrPageKey(event, modifiers: modifiers) {
+        if handleArrowOrPageKey(keyCode: event.keyCode, modifiers: modifiers) {
             return
         }
 
@@ -239,8 +239,16 @@ extension KeyboardInputWindow {
         numStepsPerCell * 4
     }
 
-    func handleArrowOrPageKey(_ event: NSEvent, modifiers: NSEvent.ModifierFlags) -> Bool {
-        if let direction = arrowDirection(of: event) {
+    func handleSystemShortcut(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
+        guard modifiers.contains(.control), arrowDirection(of: keyCode) != nil else {
+            return false
+        }
+
+        return handleArrowOrPageKey(keyCode: keyCode, modifiers: modifiers)
+    }
+
+    func handleArrowOrPageKey(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
+        if let direction = arrowDirection(of: keyCode) {
             let stepSize = direction == .up || direction == .down ? stepHeight : stepWidth
 
             switch modifiers {
@@ -261,7 +269,7 @@ extension KeyboardInputWindow {
             }
         }
 
-        if let direction = pageDirection(of: event) {
+        if let direction = pageDirection(of: keyCode) {
             switch modifiers {
             case []:
                 mouse.scroll(direction, stepSize: scrollStep)
@@ -278,8 +286,8 @@ extension KeyboardInputWindow {
         return false
     }
 
-    private func arrowDirection(of event: NSEvent) -> NSPoint.Direction? {
-        switch Int(event.keyCode) {
+    private func arrowDirection(of keyCode: UInt16) -> NSPoint.Direction? {
+        switch Int(keyCode) {
         case kVK_UpArrow:
             return .up
         case kVK_DownArrow:
@@ -306,8 +314,8 @@ extension KeyboardInputWindow {
         }
     }
 
-    private func pageDirection(of event: NSEvent) -> NSPoint.Direction? {
-        switch Int(event.keyCode) {
+    private func pageDirection(of keyCode: UInt16) -> NSPoint.Direction? {
+        switch Int(keyCode) {
         case kVK_PageUp:
             return .up
         case kVK_PageDown:

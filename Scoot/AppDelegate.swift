@@ -32,6 +32,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     let windowObserver = WindowObserver()
 
+    let systemShortcutTap = SystemShortcutTap()
+
     var jumpWindowControllers = [JumpWindowController]()
 
     var jumpWindows: [JumpWindow] {
@@ -91,6 +93,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         elementScanner.onChange = { [weak self] scan in
             self?.elementScanDidChange(scan)
+        }
+
+        systemShortcutTap.onKeyDown = { [weak self] keyCode, modifiers in
+            self?.inputWindow.handleSystemShortcut(keyCode: keyCode, modifiers: modifiers) ?? false
         }
 
         windowObserver.onChange = { [weak self] in
@@ -358,6 +364,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func beginSession() {
         cursorMarker.show()
         windowObserver.start()
+        systemShortcutTap.start()
         inputWindow.startMonitoringScrollEvents()
         inputWindow.startMonitoringPhysicalClicks()
         updateMenuBarStatusItemForActiveState()
@@ -371,6 +378,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func endSession() {
         elementScanner.isEnabled = false
         windowObserver.stop()
+        systemShortcutTap.stop()
         inputWindow.stopMonitoringPhysicalClicks()
         inputWindow.stopMonitoringScrollEvents()
         cursorMarker.hide()
