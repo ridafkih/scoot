@@ -19,6 +19,11 @@ class ElementView: NSView {
             return
         }
 
+        if let inputWindow = viewController.keyboardInputWindow, inputWindow.activeJumpMode == .label {
+            drawLabelMatches(elements, query: inputWindow.labelQuery, best: inputWindow.labelMatches.first)
+            return
+        }
+
         ctx.cgContext.setFillColor(
             NSColor.black.withAlphaComponent(
                 viewController.elementBackgroundAlphaComponent
@@ -97,6 +102,53 @@ class ElementView: NSView {
 
         }
 
+    }
+
+    private func drawLabelMatches(
+        _ elements: [(element: Accessibility.Element, sequence: String)],
+        query: String,
+        best: Accessibility.Element?
+    ) {
+        let font = NSFont.systemFont(ofSize: UserSettings.shared.elementViewFontSize, weight: .medium)
+        let primaryColor = UserSettings.shared.primaryColor
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        let padding = CGSize(width: 6, height: 3)
+
+        for (element, label) in elements {
+            let isBest = element == best
+            let text = label.count > 60 ? String(label.prefix(59)) + "…" : label
+
+            let string = NSMutableAttributedString(string: text, attributes: [
+                .font: font,
+                .foregroundColor: primaryColor.withAlphaComponent(isBest ? 0.8 : 0.5),
+            ])
+
+            if !needle.isEmpty, let range = text.range(of: needle, options: options) {
+                string.addAttribute(.foregroundColor, value: primaryColor, range: NSRange(range, in: text))
+            }
+
+            let textSize = string.size()
+            let rect = element.windowRect
+            let pill = CGRect(
+                x: rect.midX - textSize.width / 2 - padding.width,
+                y: rect.midY - textSize.height / 2 - padding.height,
+                width: textSize.width + padding.width * 2,
+                height: textSize.height + padding.height * 2
+            ).integral
+
+            let background = NSBezierPath(roundedRect: pill, xRadius: 4, yRadius: 4)
+            NSColor.black.withAlphaComponent(viewController.elementLabelBackgroundAlphaComponent).setFill()
+            background.fill()
+
+            if isBest {
+                NSColor.controlAccentColor.setStroke()
+                background.lineWidth = 2
+                background.stroke()
+            }
+
+            string.draw(at: CGPoint(x: pill.minX + padding.width, y: pill.minY + padding.height))
+        }
     }
 
 }
