@@ -3,6 +3,10 @@ import Cocoa
 extension KeyboardInputWindow {
 
     func showAppropriateJumpView() {
+        guard let activeJumpMode = activeJumpMode else {
+            return
+        }
+
         appDelegate?.jumpWindowControllers.forEach {
             $0.viewController.showBorder()
             switch activeJumpMode {
@@ -19,9 +23,6 @@ extension KeyboardInputWindow {
                 $0.viewController.showElements()
                 $0.viewController.hideGrid()
             }
-        }
-        if activeJumpMode == .label {
-            updateLabelQuery("")
         }
         appDelegate?.useElementBasedNavigationMenuItem.isHidden = true
         appDelegate?.useGridBasedNavigationMenuItem.isHidden = true

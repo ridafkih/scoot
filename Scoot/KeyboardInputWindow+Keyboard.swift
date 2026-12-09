@@ -45,20 +45,26 @@ extension KeyboardInputWindow {
 
         // FIXME: this logic would be better encoded as a state machine.
 
-        if let tree = currentTree, modifiers.isEmpty && characters.count == 1 && !isReserved(character, or: event.keyCode) && !mode.isCharacterSpecial(character) {
+        let isJumpKey = modifiers.isEmpty && characters.count == 1 &&
+            !isReserved(character, or: event.keyCode) && !mode.isCharacterSpecial(character)
+
+        if isJumpKey && (activeJumpMode == .grid || activeJumpMode == .element) {
+            guard let tree = currentTree else {
+                return
+            }
 
             if let nextNode = (currentNode ?? tree.root).step(by: character) {
                 if nextNode.isLeaf , let rect = nextNode.value {
                     mouse.move(to: CGPoint(x: rect.midX, y: rect.midY))
                     flashFeedback(at: rect, duration: 1.4)
-                    currentNode = nil
-                    if activeJumpMode == .element,
-                       let element = elementsForElementBasedNavigation.first(where: { $0.frame == rect }) {
-                        appDelegate?.focusWindow(of: element)
+                    let target = activeJumpMode == .element ? appDelegate?.elementIndex?.element(at: rect) : nil
+                    appDelegate?.updateTypedSequence([])
+                    if let target = target {
+                        appDelegate?.focusWindow(of: target)
                     }
                     return
                 }
-                self.currentNode = nextNode
+                appDelegate?.updateTypedSequence(currentSequence + [character])
             } else {
                 // Provide visual feedback: an invalid key (not corresponding to
                 // any valid sequence) was just typed by the user.
@@ -100,6 +106,7 @@ extension KeyboardInputWindow {
             isHoldingDownLeftMouseButton = false
             return
         case ("=", false, _):
+            let jumpMode = activeJumpMode ?? .freestyle
             appDelegate?.bringToBackground()
             usleep(10000)
             mouse.pressDown(.left)
@@ -107,7 +114,7 @@ extension KeyboardInputWindow {
             // Automatically bring Scoot to the foreground, so the user can
             // continue their drag operation.
             usleep(10000)
-            appDelegate?.bringToForeground()
+            appDelegate?.bringToForeground(using: jumpMode)
             return
         case ("\\", false, _):
             appDelegate?.bringToBackground()
