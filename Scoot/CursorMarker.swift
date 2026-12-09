@@ -52,7 +52,7 @@ final class CursorMarkerWindow: NSPanel {
         hasShadow = false
         ignoresMouseEvents = true
         hidesOnDeactivate = false
-        level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.assistiveTechHighWindow)))
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         contentView = CursorMarkerView(frame: NSRect(x: 0, y: 0, width: size, height: size))
     }
