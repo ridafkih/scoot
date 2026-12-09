@@ -16,26 +16,20 @@ private func CGSSetConnectionProperty(
 @MainActor
 enum SystemCursor {
 
-    private static var isHidden = false
+    private static var hideCount = 0
 
     static func hide() {
-        guard !isHidden else {
-            return
-        }
-
         let connection = _CGSDefaultConnection()
         _ = CGSSetConnectionProperty(connection, connection, "SetsCursorInBackground" as CFString, kCFBooleanTrue)
         CGDisplayHideCursor(CGMainDisplayID())
-        isHidden = true
+        hideCount += 1
     }
 
     static func show() {
-        guard isHidden else {
-            return
+        while hideCount > 0 {
+            CGDisplayShowCursor(CGMainDisplayID())
+            hideCount -= 1
         }
-
-        CGDisplayShowCursor(CGMainDisplayID())
-        isHidden = false
     }
 
 }
