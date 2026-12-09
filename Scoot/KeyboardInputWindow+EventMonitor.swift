@@ -48,6 +48,28 @@ extension KeyboardInputWindow {
         }
     }
 
+    func startMonitoringPhysicalClicks() {
+        guard physicalClickMonitor == nil else {
+            return
+        }
+
+        physicalClickMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        ) { [weak self] event in
+            guard event.cgEvent?.isFromScoot != true else {
+                return
+            }
+            self?.appDelegate?.bringToBackground()
+        }
+    }
+
+    func stopMonitoringPhysicalClicks() {
+        if let monitor = physicalClickMonitor {
+            NSEvent.removeMonitor(monitor)
+        }
+        physicalClickMonitor = nil
+    }
+
     func stopMonitoringScrollEvents() {
 
         #if DEBUG
