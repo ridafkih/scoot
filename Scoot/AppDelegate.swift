@@ -30,7 +30,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     let elementScanner = ElementScanner()
 
-    var pendingActivationObserver: NSObjectProtocol?
+    let windowObserver = WindowObserver()
 
     var jumpWindowControllers = [JumpWindowController]()
 
@@ -91,6 +91,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         elementScanner.onChange = { [weak self] scan in
             self?.elementScanDidChange(scan)
+        }
+
+        windowObserver.onChange = { [weak self] in
+            self?.windowsDidChange()
         }
 
         GlobalKeybindings.synchronizeMenuBarItemsWithGlobalKeyboardShortcuts()
@@ -339,6 +343,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func beginSession() {
         cursorMarker.show()
+        windowObserver.start()
         inputWindow.startMonitoringScrollEvents()
         inputWindow.startMonitoringPhysicalClicks()
         updateMenuBarStatusItemForActiveState()
@@ -350,8 +355,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func endSession() {
-        stopWaitingForActivation()
         elementScanner.isEnabled = false
+        windowObserver.stop()
         inputWindow.stopMonitoringPhysicalClicks()
         inputWindow.stopMonitoringScrollEvents()
         cursorMarker.hide()
@@ -368,6 +373,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             window.orderFront(self)
         }
         inputWindow.makeKeyAndOrderFront(self)
+    }
+
+    private func windowsDidChange() {
+        guard sessionState.isActive else {
+            return
+        }
+
+        cursorMarker.reassertSystemCursorHidden()
+        elementScanner.invalidate()
     }
 
     private func elementScanDidChange(_ scan: ElementScan?) {
@@ -402,36 +416,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         try? element.window.setAttribute(.main, value: true)
         try? element.window.performAction(.raise)
 
-        if isFrontmost {
-            elementScanner.invalidate()
-            return
+        if !isFrontmost {
+            try? app.setAttribute(.frontmost, value: true)
         }
-
-        stopWaitingForActivation()
-
-        pendingActivationObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didActivateApplicationNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] notification in
-            let activated = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-
-            guard activated?.processIdentifier == element.processIdentifier else {
-                return
-            }
-
-            self?.stopWaitingForActivation()
-            self?.elementScanner.invalidate()
-        }
-
-        try? app.setAttribute(.frontmost, value: true)
-    }
-
-    func stopWaitingForActivation() {
-        if let observer = pendingActivationObserver {
-            NSWorkspace.shared.notificationCenter.removeObserver(observer)
-        }
-        pendingActivationObserver = nil
     }
 
     // MARK: Actions

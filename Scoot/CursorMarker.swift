@@ -219,8 +219,6 @@ final class CursorMarker: NSObject {
 
     private var globalMonitor: Any?
 
-    private var activationObserver: NSObjectProtocol?
-
     private var localMonitor: Any?
 
     private let trackedEvents: NSEvent.EventTypeMask = [
@@ -244,14 +242,6 @@ final class CursorMarker: NSObject {
 
         guard globalMonitor == nil else {
             return
-        }
-
-        activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didActivateApplicationNotification,
-            object: nil,
-            queue: .main
-        ) { _ in
-            SystemCursor.hide()
         }
 
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: trackedEvents) { [weak self] event in
@@ -278,14 +268,15 @@ final class CursorMarker: NSObject {
             NSEvent.removeMonitor(localMonitor)
         }
 
-        if let activationObserver = activationObserver {
-            NSWorkspace.shared.notificationCenter.removeObserver(activationObserver)
-        }
-
-        activationObserver = nil
-
         globalMonitor = nil
         localMonitor = nil
+    }
+
+    func reassertSystemCursorHidden() {
+        guard window.isVisible else {
+            return
+        }
+        SystemCursor.hide()
     }
 
     private func follow(_ event: NSEvent) {
