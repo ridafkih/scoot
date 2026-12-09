@@ -37,6 +37,7 @@ extension KeyboardInputWindow {
     func updateLabelQuery(_ query: String) {
         labelQuery = query
         labelMatches = rankedLabelMatches(for: query)
+        appDelegate?.cursorMarker.caption = query
 
         appDelegate?.jumpWindowControllers.forEach { controller in
             guard let screen = controller.assignedScreen else {
