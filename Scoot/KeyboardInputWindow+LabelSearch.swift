@@ -20,14 +20,12 @@ extension KeyboardInputWindow {
                 typeLabelQuery(String(labelQuery.dropLast()))
             }
             return true
-        case kVK_Return, kVK_ANSI_KeypadEnter, kVK_Tab, kVK_ForwardDelete,
-             kVK_UpArrow, kVK_DownArrow, kVK_LeftArrow, kVK_RightArrow:
-            return false
         default:
             break
         }
 
-        guard modifiers.isSubset(of: [.shift]),
+        guard event.specialKey == nil,
+              modifiers.isSubset(of: [.shift]),
               let characters = event.characters,
               !characters.isEmpty,
               !characters.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) else {

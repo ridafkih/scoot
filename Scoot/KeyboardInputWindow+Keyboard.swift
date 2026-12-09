@@ -43,9 +43,11 @@ extension KeyboardInputWindow {
             return
         }
 
-        // FIXME: this logic would be better encoded as a state machine.
+        if handleArrowOrPageKey(event, modifiers: modifiers) {
+            return
+        }
 
-        let isJumpKey = modifiers.isEmpty && characters.count == 1 &&
+        let isJumpKey = modifiers.isEmpty && characters.count == 1 && event.specialKey == nil &&
             !isReserved(character, or: event.keyCode) && !mode.isCharacterSpecial(character)
 
         if isJumpKey && (activeJumpMode == .grid || activeJumpMode == .element) {
@@ -134,43 +136,29 @@ extension KeyboardInputWindow {
 
         switch (mode, modifiers, character) {
 
-        case (.emacs, [.shift, .option], "P"), (.vi, [.control, .option], "b"),
-            (_, [.shift, .option], _) where Int(event.keyCode) == kVK_UpArrow:
-            mouse.scroll(.up, stepSize: 20, stepMultiple: 10)
+        case (.emacs, [.shift, .option], "P"), (.vi, [.control, .option], "b"):
+            mouse.scroll(.up, stepSize: scrollStep, stepMultiple: largeScrollMultiple)
 
-        case (.emacs, [.shift, .option], "N"), (.vi, [.control, .option], "f"),
-            (_, [.shift, .option], _) where Int(event.keyCode) == kVK_DownArrow:
-            mouse.scroll(.down, stepSize: 20, stepMultiple: 10)
+        case (.emacs, [.shift, .option], "N"), (.vi, [.control, .option], "f"):
+            mouse.scroll(.down, stepSize: scrollStep, stepMultiple: largeScrollMultiple)
 
-        case (.emacs, [.shift, .option], "B"), (.vi, [.control, .option], "i"),
-            (_, [.shift, .option], _) where Int(event.keyCode) == kVK_LeftArrow:
-            mouse.scroll(.left, stepSize: 20, stepMultiple: 10)
+        case (.emacs, [.shift, .option], "B"), (.vi, [.control, .option], "i"):
+            mouse.scroll(.left, stepSize: scrollStep, stepMultiple: largeScrollMultiple)
 
-        case (.emacs, [.shift, .option], "F"), (.vi, [.control, .option], "a"),
-            (_, [.shift, .option], _) where Int(event.keyCode) == kVK_RightArrow:
-            mouse.scroll(.right, stepSize: 20, stepMultiple: 10)
+        case (.emacs, [.shift, .option], "F"), (.vi, [.control, .option], "a"):
+            mouse.scroll(.right, stepSize: scrollStep, stepMultiple: largeScrollMultiple)
 
-        case (.emacs, .shift, "P"), (.vi, .control, "b"),
-            (_, .shift, _) where Int(event.keyCode) == kVK_UpArrow:
-            mouse.scroll(.up, stepSize: 20)
+        case (.emacs, .shift, "P"), (.vi, .control, "b"):
+            mouse.scroll(.up, stepSize: scrollStep)
 
-        case (.emacs, .shift, "N"), (.vi, .control, "f"),
-            (_, .shift, _) where Int(event.keyCode) == kVK_DownArrow:
-            mouse.scroll(.down, stepSize: 20)
+        case (.emacs, .shift, "N"), (.vi, .control, "f"):
+            mouse.scroll(.down, stepSize: scrollStep)
 
-        case (.emacs, .shift, "B"), (.vi, .control, "i"),
-            (_, .shift, _) where Int(event.keyCode) == kVK_LeftArrow:
-            mouse.scroll(.left, stepSize: 20)
+        case (.emacs, .shift, "B"), (.vi, .control, "i"):
+            mouse.scroll(.left, stepSize: scrollStep)
 
-        case (.emacs, .shift, "F"), (.vi, .control, "a"),
-            (_, .shift, _) where Int(event.keyCode) == kVK_RightArrow:
-            mouse.scroll(.right, stepSize: 20)
-
-        case (_, .option, _) where Int(event.keyCode) == kVK_UpArrow:
-            moveToBeginningOfParagraph(self)
-
-        case (_, .option, _) where Int(event.keyCode) == kVK_DownArrow:
-            moveToEndOfParagraph(self)
+        case (.emacs, .shift, "F"), (.vi, .control, "a"):
+            mouse.scroll(.right, stepSize: scrollStep)
 
         case (.emacs, .control, "a"):
             // Emacs: move-beginning-of-line
@@ -243,6 +231,96 @@ extension KeyboardInputWindow {
         default:
             interpretKeyEvents([event])
         }
+    }
+
+    var scrollStep: CGFloat {
+        20
+    }
+
+    var largeScrollMultiple: CGFloat {
+        10
+    }
+
+    var largeMoveMultiple: CGFloat {
+        numStepsPerCell * 4
+    }
+
+    func handleArrowOrPageKey(_ event: NSEvent, modifiers: NSEvent.ModifierFlags) -> Bool {
+        if let direction = arrowDirection(of: event) {
+            let stepSize = direction == .up || direction == .down ? stepHeight : stepWidth
+
+            switch modifiers {
+            case [.control], [.control, .option]:
+                mouse.move(direction, stepSize: stepSize, stepMultiple: largeMoveMultiple)
+                return true
+            case [.option]:
+                mouse.move(direction, stepSize: stepSize, stepMultiple: numStepsPerCell)
+                return true
+            case [.shift]:
+                mouse.scroll(direction, stepSize: scrollStep)
+                return true
+            case [.shift, .option]:
+                mouse.scroll(direction, stepSize: scrollStep, stepMultiple: largeScrollMultiple)
+                return true
+            default:
+                return false
+            }
+        }
+
+        if let direction = pageDirection(of: event) {
+            switch modifiers {
+            case []:
+                mouse.scroll(direction, stepSize: scrollStep)
+            case [.option]:
+                mouse.scroll(direction, stepSize: scrollStep, stepMultiple: largeScrollMultiple)
+            case [.shift]:
+                mouse.scroll(direction, stepSize: pageLength(in: direction))
+            default:
+                return false
+            }
+            return true
+        }
+
+        return false
+    }
+
+    private func arrowDirection(of event: NSEvent) -> NSPoint.Direction? {
+        switch Int(event.keyCode) {
+        case kVK_UpArrow:
+            return .up
+        case kVK_DownArrow:
+            return .down
+        case kVK_LeftArrow:
+            return .left
+        case kVK_RightArrow:
+            return .right
+        default:
+            return nil
+        }
+    }
+
+    private func pageDirection(of event: NSEvent) -> NSPoint.Direction? {
+        switch Int(event.keyCode) {
+        case kVK_PageUp:
+            return .up
+        case kVK_PageDown:
+            return .down
+        case kVK_Home:
+            return .left
+        case kVK_End:
+            return .right
+        default:
+            return nil
+        }
+    }
+
+    private func pageLength(in direction: NSPoint.Direction) -> CGFloat {
+        guard let frame = activeScreen?.visibleFrame else {
+            return scrollStep * largeScrollMultiple * 4
+        }
+
+        let length = direction == .up || direction == .down ? frame.height : frame.width
+        return (length * 0.8).rounded()
     }
 
 }
