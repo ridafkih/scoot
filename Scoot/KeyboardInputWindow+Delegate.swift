@@ -10,13 +10,17 @@ extension KeyboardInputWindow: NSWindowDelegate {
 
         stopMonitoringScrollEvents()
 
-        if isKeepingFocusThroughClick {
-            isKeepingFocusThroughClick = false
+        if isVisible {
             DispatchQueue.main.async {
+                guard self.isVisible && !self.isKeyWindow else {
+                    return
+                }
                 self.makeKeyAndOrderFront(nil)
             }
             return
         }
+
+        stopMonitoringPhysicalClicks()
         hideJumpViews()
         appDelegate?.cursorMarker.hide()
 
@@ -30,6 +34,7 @@ extension KeyboardInputWindow: NSWindowDelegate {
         #endif
 
         startMonitoringScrollEvents()
+        startMonitoringPhysicalClicks()
         appDelegate?.cursorMarker.show()
 
         appDelegate?.updateMenuBarStatusItemForActiveState()
