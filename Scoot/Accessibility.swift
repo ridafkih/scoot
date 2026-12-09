@@ -135,19 +135,27 @@ struct Accessibility {
     }
 
     static func getAccessibleElementsForFocusedWindow(of runningApp: NSRunningApplication) -> [Element] {
-        var elements = [Element]()
-
         guard let app = Application(runningApp) else {
-            return elements
+            return []
         }
 
         guard let focusedWindow: UIElement = try? app.attribute(.focusedWindow) else {
-            return elements
+            return []
         }
 
         guard let focusedWindowFrame: CGRect = try? focusedWindow.attribute(.frame) else {
-            return elements
+            return []
         }
+
+        let elements = getAccessibleElements(in: focusedWindow, frame: focusedWindowFrame)
+
+        OSLog.main.debug("Found \(elements.count) accessibility elements.")
+
+        return elements
+    }
+
+    static func getAccessibleElements(in window: UIElement, frame windowFrame: CGRect) -> [Element] {
+        var elements = [Element]()
 
         func traverse(node: UIElement) {
             guard let children: [UIElement] = try? node.arrayAttribute(.children) else {
@@ -169,7 +177,7 @@ struct Accessibility {
 
                 // Ignore any elements that don't intersect with the window
                 // bounds.
-                guard focusedWindowFrame.intersects(frame) else {
+                guard windowFrame.intersects(frame) else {
                     continue
                 }
 
@@ -210,9 +218,7 @@ struct Accessibility {
 
         }
 
-        traverse(node: focusedWindow)
-
-        OSLog.main.debug("Found \(elements.count) accessibility elements.")
+        traverse(node: window)
 
         return elements
     }
