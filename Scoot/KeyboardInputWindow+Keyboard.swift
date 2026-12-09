@@ -50,6 +50,10 @@ extension KeyboardInputWindow {
                     mouse.move(to: CGPoint(x: rect.midX, y: rect.midY))
                     flashFeedback(at: rect, duration: 1.4)
                     currentNode = nil
+                    if activeJumpMode == .element,
+                       let element = elementsForElementBasedNavigation.first(where: { $0.frame == rect }) {
+                        appDelegate?.focusWindow(of: element)
+                    }
                     return
                 }
                 self.currentNode = nextNode
