@@ -21,9 +21,9 @@ extension KeyboardInputWindow {
     }
 
     override func keyDown(with event: NSEvent) {
-        let modifiers = event.modifierFlags.intersection(
-            .deviceIndependentFlagsMask
-        )
+        let modifiers = event.modifierFlags
+            .intersection(.deviceIndependentFlagsMask)
+            .subtracting([.function, .numericPad])
 
         guard let characters = event.charactersIgnoringModifiers else {
             return
