@@ -55,6 +55,7 @@
 		E5BD595826615DB700BB5181 /* KeyboardInputWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5BD595726615DB700BB5181 /* KeyboardInputWindow.swift */; };
 		E5BD595A26615E5600BB5181 /* KeyboardInputWindow+Delegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5BD595926615E5600BB5181 /* KeyboardInputWindow+Delegate.swift */; };
 		E5BD595C26615F5300BB5181 /* JumpWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5BD595B26615F5300BB5181 /* JumpWindow.swift */; };
+		C0A1B2C3D4E5F60718293A10 /* SystemShortcutTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B2C3D4E5F60718293A0F /* SystemShortcutTap.swift */; };
 		C0A1B2C3D4E5F60718293A0E /* WindowObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B2C3D4E5F60718293A0D /* WindowObserver.swift */; };
 		C0A1B2C3D4E5F60718293A0C /* ElementScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B2C3D4E5F60718293A0B /* ElementScanner.swift */; };
 		C0A1B2C3D4E5F60718293A0A /* Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B2C3D4E5F60718293A09 /* Session.swift */; };
@@ -140,6 +141,7 @@
 		E5BD595726615DB700BB5181 /* KeyboardInputWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardInputWindow.swift; sourceTree = "<group>"; };
 		E5BD595926615E5600BB5181 /* KeyboardInputWindow+Delegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KeyboardInputWindow+Delegate.swift"; sourceTree = "<group>"; };
 		E5BD595B26615F5300BB5181 /* JumpWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JumpWindow.swift; sourceTree = "<group>"; };
+		C0A1B2C3D4E5F60718293A0F /* SystemShortcutTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemShortcutTap.swift; sourceTree = "<group>"; };
 		C0A1B2C3D4E5F60718293A0D /* WindowObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowObserver.swift; sourceTree = "<group>"; };
 		C0A1B2C3D4E5F60718293A0B /* ElementScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElementScanner.swift; sourceTree = "<group>"; };
 		C0A1B2C3D4E5F60718293A09 /* Session.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Session.swift; sourceTree = "<group>"; };
@@ -243,6 +245,7 @@
 				E567972A27B16125003EEBA8 /* GlobalKeybindings.swift */,
 				E5497A08277D5AD1006EA19B /* JumpMode.swift */,
 				E5BD595B26615F5300BB5181 /* JumpWindow.swift */,
+				C0A1B2C3D4E5F60718293A0F /* SystemShortcutTap.swift */,
 				C0A1B2C3D4E5F60718293A0D /* WindowObserver.swift */,
 				C0A1B2C3D4E5F60718293A0B /* ElementScanner.swift */,
 				C0A1B2C3D4E5F60718293A09 /* Session.swift */,
@@ -469,6 +472,7 @@
 				E5B1DE4126686E5B00F1AA77 /* KeyboardInputWindow+UI.swift in Sources */,
 				E50A612F27A03E4B00D970EF /* Log.swift in Sources */,
 				E5BD595C26615F5300BB5181 /* JumpWindow.swift in Sources */,
+				C0A1B2C3D4E5F60718293A10 /* SystemShortcutTap.swift in Sources */,
 				C0A1B2C3D4E5F60718293A0E /* WindowObserver.swift in Sources */,
 				C0A1B2C3D4E5F60718293A0C /* ElementScanner.swift in Sources */,
 				C0A1B2C3D4E5F60718293A0A /* Session.swift in Sources */,
