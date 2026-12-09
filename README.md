@@ -81,7 +81,7 @@ When Scoot is in the foreground:
 
 * Arrow keys move the cursor in three sizes: on their own by a fine step, with ⌥ by one grid cell, and with ⇧ by four grid cells.
 
-* You can scroll with Fn and an arrow key (the Page Up, Page Down, Home and End keys), in the same three sizes: on their own by a little, with ⌥ by ten times as much, and with ⇧ by most of a screen.
+* You can scroll by pressing ⇧⌘ with the arrow key pointing in the desired direction, adding ⌥ to scroll ten times as far. Fn and an arrow key (the Page Up, Page Down, Home and End keys) also scroll, in three sizes: on their own by a little, with ⌥ by ten times as much, and with ⇧ by most of a screen.
 
 After clicking, any overlaid UI elements (such as the element view, or the grid) will automatically hide, unless you click with `'`, which keeps Scoot open so you can click again. You can also hide these UI elements (and send Scoot to the background) at any time by pressing ⌘H.
 
@@ -184,14 +184,22 @@ _Note:_ ↵ signifies the Return (a.k.a Enter) key. _(Sidenote: technically, Ret
 
 | System | Emacs | vi  | Description                               |
 |--------|-------|-----|-------------------------------------------|
-| Fn↑     | ⇧-p   | C-b   | Scroll up (at current cursor location)    |
-| Fn↓     | ⇧-n   | C-f   | Scroll down (at current cursor location)  |
-| Fn←     | ⇧-b   | C-i   | Scroll left (at current cursor location)  |
-| Fn→     | ⇧-f   | C-a   | Scroll right (at current cursor location) |
-| Fn⌥↑    | ⇧-M-p | C-M-b | Scroll up, by a larger amount             |
-| Fn⌥↓    | ⇧-M-n | C-M-f | Scroll down, by a larger amount           |
-| Fn⌥←    | ⇧-M-b | C-M-i | Scroll left, by a larger amount           |
-| Fn⌥→    | ⇧-M-f | C-M-a | Scroll right, by a larger amount          |
+| ⇧⌘↑     | ⇧-p   | C-b   | Scroll up (at current cursor location)    |
+| ⇧⌘↓     | ⇧-n   | C-f   | Scroll down (at current cursor location)  |
+| ⇧⌘←     | ⇧-b   | C-i   | Scroll left (at current cursor location)  |
+| ⇧⌘→     | ⇧-f   | C-a   | Scroll right (at current cursor location) |
+| ⇧⌘⌥↑    | ⇧-M-p | C-M-b | Scroll up, by a larger amount             |
+| ⇧⌘⌥↓    | ⇧-M-n | C-M-f | Scroll down, by a larger amount           |
+| ⇧⌘⌥←    | ⇧-M-b | C-M-i | Scroll left, by a larger amount           |
+| ⇧⌘⌥→    | ⇧-M-f | C-M-a | Scroll right, by a larger amount          |
+| Fn↑     |       |       | Scroll up (at current cursor location)    |
+| Fn↓     |       |       | Scroll down (at current cursor location)  |
+| Fn←     |       |       | Scroll left (at current cursor location)  |
+| Fn→     |       |       | Scroll right (at current cursor location) |
+| Fn⌥↑    |       |       | Scroll up, by a larger amount             |
+| Fn⌥↓    |       |       | Scroll down, by a larger amount           |
+| Fn⌥←    |       |       | Scroll left, by a larger amount           |
+| Fn⌥→    |       |       | Scroll right, by a larger amount          |
 | Fn⇧↑    |       |       | Scroll up, by most of a screen            |
 | Fn⇧↓    |       |       | Scroll down, by most of a screen          |
 | Fn⇧←    |       |       | Scroll left, by most of a screen          |

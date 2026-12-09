@@ -256,6 +256,12 @@ extension KeyboardInputWindow {
             case [.option]:
                 mouse.move(direction, stepSize: stepSize, stepMultiple: numStepsPerCell)
                 return true
+            case [.shift, .command]:
+                mouse.scroll(direction, stepSize: scrollStep)
+                return true
+            case [.shift, .command, .option]:
+                mouse.scroll(direction, stepSize: scrollStep, stepMultiple: largeScrollMultiple)
+                return true
             default:
                 return false
             }
