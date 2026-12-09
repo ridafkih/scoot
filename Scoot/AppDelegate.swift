@@ -21,7 +21,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @IBOutlet weak var useFreestyleNavigationMenuItem: NSMenuItem!
 
     lazy var inputWindow: KeyboardInputWindow = {
-        NSApp.orderedWindows.compactMap({ $0 as? KeyboardInputWindow }).first!
+        NSApp.windows.compactMap({ $0 as? KeyboardInputWindow }).first!
     }()
 
     var jumpWindowControllers = [JumpWindowController]()
