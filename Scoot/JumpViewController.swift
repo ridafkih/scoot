@@ -38,6 +38,8 @@ class JumpViewController: NSViewController {
 
     @IBOutlet var elementView: ElementView!
 
+    let borderView = ScreenBorderView()
+
     var gridLineAlphaComponent = Defaults.gridLineAlphaComponent {
         didSet {
             gridLineAlphaComponent = clamp(
@@ -113,8 +115,13 @@ class JumpViewController: NSViewController {
         updateGridContrast()
         updateElementContrast()
 
+        borderView.frame = view.bounds
+        borderView.autoresizingMask = [.width, .height]
+        view.addSubview(borderView)
+
         hideGrid()
         hideElements()
+        hideBorder()
     }
 
     override func viewWillAppear() {
@@ -151,6 +158,14 @@ extension JumpViewController {
 
     func redrawElements() {
         self.elementView.redraw()
+    }
+
+    func showBorder() {
+        self.borderView.isHidden = false
+    }
+
+    func hideBorder() {
+        self.borderView.isHidden = true
     }
 
 }

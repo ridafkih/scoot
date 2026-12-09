@@ -4,6 +4,7 @@ extension KeyboardInputWindow {
 
     func showAppropriateJumpView() {
         appDelegate?.jumpWindowControllers.forEach {
+            $0.viewController.showBorder()
             switch activeJumpMode {
             case .grid:
                 $0.viewController.showGrid()
@@ -26,6 +27,7 @@ extension KeyboardInputWindow {
         appDelegate?.jumpWindowControllers.forEach {
             $0.viewController.hideGrid()
             $0.viewController.hideElements()
+            $0.viewController.hideBorder()
         }
         appDelegate?.useElementBasedNavigationMenuItem.isHidden = false
         appDelegate?.useGridBasedNavigationMenuItem.isHidden = false
