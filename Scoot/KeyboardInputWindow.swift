@@ -41,7 +41,7 @@ class KeyboardInputWindow: TransparentWindow {
             return treeForGridBasedNavigation
         case .element:
             return treeForElementBasedNavigation
-        case .freestyle:
+        case .freestyle, .label:
             return nil
         }
     }

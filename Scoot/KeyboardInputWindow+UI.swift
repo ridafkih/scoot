@@ -15,6 +15,10 @@ extension KeyboardInputWindow {
             case .freestyle:
                 $0.viewController.hideGrid()
                 $0.viewController.hideElements()
+            case .label:
+                $0.viewController.elements = []
+                $0.viewController.showElements()
+                $0.viewController.hideGrid()
             }
         }
         appDelegate?.useElementBasedNavigationMenuItem.isHidden = true
