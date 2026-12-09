@@ -26,8 +26,24 @@ struct Mouse {
         }
     }
 
+    func onScreen(_ point: CGPoint) -> CGPoint {
+        let screens = NSScreen.screens
+
+        guard !screens.contains(where: { NSMouseInRect(point, $0.frame, false) }),
+              let screen = currentScreen ?? screens.first else {
+            return point
+        }
+
+        let frame = screen.frame
+
+        return CGPoint(
+            x: min(max(point.x, frame.minX), frame.maxX - 1),
+            y: min(max(point.y, frame.minY + 1), frame.maxY)
+        )
+    }
+
     func move(to point: CGPoint) {
-        let destination = point.convertToCG()
+        let destination = onScreen(point).convertToCG()
         let event =  CGEvent(
             mouseEventSource: nil,
             mouseType: .mouseMoved,
@@ -93,7 +109,7 @@ struct Mouse {
 
     func drag(to point: CGPoint) {
         let start = currentLocation
-        let end = point.convertToCG()
+        let end = onScreen(point).convertToCG()
 
         CGEvent(
             mouseEventSource: nil,
