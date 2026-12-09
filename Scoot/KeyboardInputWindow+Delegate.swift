@@ -10,6 +10,7 @@ extension KeyboardInputWindow: NSWindowDelegate {
 
         stopMonitoringScrollEvents()
         hideJumpViews()
+        appDelegate?.cursorMarker.hide()
 
         currentNode = nil
         appDelegate?.updateMenuBarStatusItemForInactiveState()
@@ -21,6 +22,7 @@ extension KeyboardInputWindow: NSWindowDelegate {
         #endif
 
         startMonitoringScrollEvents()
+        appDelegate?.cursorMarker.show()
 
         appDelegate?.updateMenuBarStatusItemForActiveState()
     }
