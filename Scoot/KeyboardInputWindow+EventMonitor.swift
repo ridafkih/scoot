@@ -20,24 +20,7 @@ extension KeyboardInputWindow {
         scrollEventMonitor = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel) {
             [weak self] _ in
 
-            guard let self = self, self.appDelegate?.sessionState.mode?.usesElements == true else {
-                return
-            }
-
-            self.appDelegate?.jumpViewControllers.forEach {
-                $0.hideElements()
-            }
-
-            self.scrollEventDebounceTimer?.invalidate()
-
-            self.scrollEventDebounceTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: false) { _ in
-                MainActor.assumeIsolated {
-                    self.appDelegate?.rescanElements()
-                    self.appDelegate?.jumpViewControllers.forEach {
-                        $0.showElements()
-                    }
-                }
-            }
+            self?.appDelegate?.elementScanner.invalidate(settlingFor: 0.3)
         }
     }
 
@@ -68,9 +51,6 @@ extension KeyboardInputWindow {
         #if DEBUG
         OSLog.main.debug("De-registering monitor for scroll events.")
         #endif
-
-        scrollEventDebounceTimer?.invalidate()
-        scrollEventDebounceTimer = nil
 
         if let scrollMonitor = scrollEventMonitor {
             NSEvent.removeMonitor(scrollMonitor)

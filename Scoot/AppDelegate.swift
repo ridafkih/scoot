@@ -28,6 +28,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     let cursorMarker = CursorMarker()
 
+    let elementScanner = ElementScanner()
+
     var pendingActivationObserver: NSObjectProtocol?
 
     var jumpWindowControllers = [JumpWindowController]()
@@ -86,6 +88,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
 
         Accessibility.enableEnhancedUserInterfaceForAllApps()
+
+        elementScanner.onChange = { [weak self] scan in
+            self?.elementScanDidChange(scan)
+        }
 
         GlobalKeybindings.synchronizeMenuBarItemsWithGlobalKeyboardShortcuts()
         GlobalKeybindings.registerGlobalKeyboardShortcuts()
@@ -194,7 +200,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 if self.sessionState.isActive {
                     self.inputWindow.showAppropriateJumpView()
                     self.presentWindows()
-                    self.rescanElements()
+                    self.elementScanner.invalidate()
                 }
 
                 OSLog.main.log("Finished responding to screen change.")
@@ -294,10 +300,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         sessionState = .active(SessionMode(jumpMode))
         presentWindows()
-
-        if jumpMode == .element || jumpMode == .label {
-            rescanElements()
-        }
+        elementScanner.invalidate()
     }
 
     func bringToBackground() {
@@ -342,15 +345,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func enter(_ mode: SessionMode) {
-        if !mode.usesElements {
-            elementIndex = nil
-        }
+        elementScanner.isEnabled = mode.usesElements
         inputWindow.showAppropriateJumpView()
     }
 
     private func endSession() {
         stopWaitingForActivation()
-        elementIndex = nil
+        elementScanner.isEnabled = false
         inputWindow.stopMonitoringPhysicalClicks()
         inputWindow.stopMonitoringScrollEvents()
         cursorMarker.hide()
@@ -367,19 +368,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             window.orderFront(self)
         }
         inputWindow.makeKeyAndOrderFront(self)
-    }
-
-    func rescanElements() {
-        guard sessionState.mode?.usesElements == true else {
-            return
-        }
-
-        let searchable = Accessibility.getAccessibleElementsForVisibleWindows(
-            focusedApp: NSWorkspace.shared.frontmostApplication
-        )
-        let navigable = searchable.reducingCrowding(intersectionThreshold: 0.1, paddingX: 0.0, paddingY: 10.0)
-
-        elementScanDidChange(ElementScan(searchable: searchable, navigable: navigable))
     }
 
     private func elementScanDidChange(_ scan: ElementScan?) {
@@ -415,9 +403,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         try? element.window.performAction(.raise)
 
         if isFrontmost {
-            DispatchQueue.main.async {
-                self.rescanElements()
-            }
+            elementScanner.invalidate()
             return
         }
 
@@ -435,7 +421,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
 
             self?.stopWaitingForActivation()
-            self?.rescanElements()
+            self?.elementScanner.invalidate()
         }
 
         try? app.setAttribute(.frontmost, value: true)

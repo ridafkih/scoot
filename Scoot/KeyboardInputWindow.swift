@@ -68,7 +68,6 @@ class KeyboardInputWindow: TransparentWindow {
 
     var scrollEventMonitor: Any?
 
-    var scrollEventDebounceTimer: Timer?
 
     var targetCellSize: CGSize {
         let targetSideLength = UserSettings.shared.targetGridCellSideLength
