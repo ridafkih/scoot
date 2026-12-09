@@ -2,6 +2,8 @@ import Cocoa
 
 struct Mouse {
 
+    var isHoldingLeftButton = false
+
     enum Button {
         case left
         case right
@@ -46,7 +48,7 @@ struct Mouse {
         let destination = onScreen(point).convertToCG()
         let event =  CGEvent(
             mouseEventSource: nil,
-            mouseType: .mouseMoved,
+            mouseType: isHoldingLeftButton ? .leftMouseDragged : .mouseMoved,
             mouseCursorPosition: destination,
             mouseButton: .left)
         event?.postFromScoot()

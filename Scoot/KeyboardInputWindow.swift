@@ -15,7 +15,9 @@ class KeyboardInputWindow: TransparentWindow {
         NSApp.delegate as? AppDelegate
     }
 
-    let mouse = Mouse()
+    var mouse: Mouse {
+        Mouse(isHoldingLeftButton: appDelegate?.sessionState.button == .held)
+    }
 
     var activeJumpMode: JumpMode? {
         appDelegate?.sessionState.mode?.jumpMode
@@ -62,7 +64,6 @@ class KeyboardInputWindow: TransparentWindow {
         !currentSequence.isEmpty
     }
 
-    var isHoldingDownLeftMouseButton = false
 
     var physicalClickMonitor: Any?
 

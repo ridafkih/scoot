@@ -75,7 +75,7 @@ When Scoot is in the foreground:
 * You can click with the left mouse button (at the current cursor location) by hitting the Return (↵) key.
 
 * You can hold the left mouse button down by pressing `=`. (To release the button, press ↵.)
-  * To perform a drag-and-drop operation: situate the cursor above the object you want to drag and press `=`, then move the mouse cursor to the desired drag destination (using one or more of the mechanisms that Scoot makes available), and then press ↵ to perform the drop.
+  * To perform a drag-and-drop operation: situate the cursor above the object you want to drag and press `=`, then move the mouse cursor to the desired drag destination (using one or more of the mechanisms that Scoot makes available), and then press ↵ to perform the drop. The same works for selecting text: press `=` where the selection starts, move to where it ends (the selection follows as you move), and press ↵. Pressing ⎋, or anything else that hides Scoot, also lets go of the button.
 
 * You can double-click with the left mouse button (at the current cursor location) by hitting the Shift and Return keys together (⇧↵).
 

@@ -302,7 +302,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func bringToForeground(using jumpMode: JumpMode) {
         OSLog.main.log("Scoot invoked in \(String(describing: jumpMode), privacy: .public) mode")
 
-        sessionState = .active(SessionMode(jumpMode))
+        sessionState = .active(SessionMode(jumpMode), sessionState.button)
         presentWindows()
         elementScanner.invalidate()
     }
@@ -315,17 +315,31 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         guard let mode = sessionState.mode else {
             return
         }
-        sessionState = .active(mode.typing(typed))
+        sessionState = .active(mode.typing(typed), sessionState.button)
     }
 
     func updateLabelQuery(_ query: String) {
         guard let mode = sessionState.mode else {
             return
         }
-        sessionState = .active(mode.searching(query))
+        sessionState = .active(mode.searching(query), sessionState.button)
+    }
+
+    func holdButton() {
+        guard let mode = sessionState.mode, sessionState.button == .released else {
+            return
+        }
+        Mouse().pressDown(.left)
+        sessionState = .active(mode, .held)
     }
 
     private func sessionStateDidChange(from oldState: SessionState) {
+        if oldState.button == .held, sessionState.button == .released {
+            let mouse = Mouse()
+            mouse.notifyDrag(.left)
+            mouse.release(.left)
+        }
+
         switch (oldState.mode, sessionState.mode) {
         case (nil, let mode?):
             beginSession()
@@ -393,7 +407,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             )
         }
 
-        if case .active(.element(let typed)) = sessionState, !typed.isEmpty {
+        if case .active(.element(let typed), _) = sessionState, !typed.isEmpty {
             updateTypedSequence([])
         } else {
             inputWindow.render()
