@@ -76,15 +76,27 @@ enum SessionMode: Equatable {
     }
 }
 
+enum PointerButton: Equatable {
+    case released
+    case held
+}
+
 enum SessionState: Equatable {
     case inactive
-    case active(SessionMode)
+    case active(SessionMode, PointerButton)
 
     var mode: SessionMode? {
-        guard case .active(let mode) = self else {
+        guard case .active(let mode, _) = self else {
             return nil
         }
         return mode
+    }
+
+    var button: PointerButton {
+        guard case .active(_, let button) = self else {
+            return .released
+        }
+        return button
     }
 
     var isActive: Bool {

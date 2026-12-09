@@ -80,7 +80,7 @@ extension KeyboardInputWindow {
             return
         }
 
-        switch (character, isHoldingDownLeftMouseButton, modifiers) {
+        switch (character, appDelegate?.sessionState.button == .held, modifiers) {
         // Scoot is brought to the background before issuing any mouse-related
         // operation (like clicking). If the target window was focused ahead of
         // invoking Scoot, it will regain focus _before_ clicking, which
@@ -108,20 +108,9 @@ extension KeyboardInputWindow {
             return
         case ("\r", true, _):
             appDelegate?.bringToBackground()
-            mouse.notifyDrag(.left)
-            mouse.release(.left)
-            isHoldingDownLeftMouseButton = false
             return
         case ("=", false, _):
-            let jumpMode = activeJumpMode ?? .freestyle
-            appDelegate?.bringToBackground()
-            usleep(10000)
-            mouse.pressDown(.left)
-            isHoldingDownLeftMouseButton = true
-            // Automatically bring Scoot to the foreground, so the user can
-            // continue their drag operation.
-            usleep(10000)
-            appDelegate?.bringToForeground(using: jumpMode)
+            appDelegate?.holdButton()
             return
         case ("\\", false, _):
             appDelegate?.bringToBackground()
