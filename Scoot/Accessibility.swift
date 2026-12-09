@@ -21,6 +21,10 @@ struct Accessibility {
         /// The screen that the element is located on.
         let screen: NSScreen
 
+        let window: UIElement
+
+        let processIdentifier: pid_t
+
         /// The element's frame, in Cocoa/AppKit screen (*not* window) coordinates.
         let frame: CGRect
 
@@ -157,6 +161,10 @@ struct Accessibility {
     static func getAccessibleElements(in window: UIElement, frame windowFrame: CGRect) -> [Element] {
         var elements = [Element]()
 
+        guard let processIdentifier = try? window.pid() else {
+            return elements
+        }
+
         func traverse(node: UIElement) {
             guard let children: [UIElement] = try? node.arrayAttribute(.children) else {
                 return
@@ -200,6 +208,8 @@ struct Accessibility {
                             valueDescription: try? child.attribute(.valueDescription),
                             enabled: (try? child.attribute(.enabled)) ?? false,
                             screen: screen,
+                            window: window,
+                            processIdentifier: processIdentifier,
                             frame: convertedFrame
                         )
                         elements.append(element)
