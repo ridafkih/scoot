@@ -33,7 +33,7 @@ struct Mouse {
             mouseType: .mouseMoved,
             mouseCursorPosition: destination,
             mouseButton: .left)
-        event?.post(tap: .cghidEventTap)
+        event?.postFromScoot()
     }
 
     func click(button: Mouse.Button) {
@@ -48,7 +48,7 @@ struct Mouse {
             mouseType: button.cgEventType(for: .down),
             mouseCursorPosition: currentLocation,
             mouseButton: button.cgMouseButton
-        )?.post(tap: .cghidEventTap)
+        )?.postFromScoot()
     }
 
     func notifyDrag(_ button: Mouse.Button) {
@@ -57,7 +57,7 @@ struct Mouse {
             mouseType: button.cgEventType(for: .drag),
             mouseCursorPosition: currentLocation,
             mouseButton: button.cgMouseButton
-        )?.post(tap: .cghidEventTap)
+        )?.postFromScoot()
     }
 
     func release(_ button: Mouse.Button) {
@@ -66,7 +66,7 @@ struct Mouse {
             mouseType: button.cgEventType(for: .up),
             mouseCursorPosition: currentLocation,
             mouseButton: button.cgMouseButton
-        )?.post(tap: .cghidEventTap)
+        )?.postFromScoot()
     }
 
     func doubleClick(button: Mouse.Button = .left) {
@@ -79,7 +79,7 @@ struct Mouse {
             mouseButton: button.cgMouseButton
         )
         event?.setIntegerValueField(.mouseEventClickState, value: 2)
-        event?.post(tap: .cghidEventTap)
+        event?.postFromScoot()
 
         event = CGEvent(
             mouseEventSource: nil,
@@ -88,7 +88,7 @@ struct Mouse {
             mouseButton: button.cgMouseButton
         )
         event?.setIntegerValueField(.mouseEventClickState, value: 2)
-        event?.post(tap: .cghidEventTap)
+        event?.postFromScoot()
     }
 
     func drag(to point: CGPoint) {
@@ -100,7 +100,7 @@ struct Mouse {
             mouseType: .leftMouseDown,
             mouseCursorPosition: start,
             mouseButton: .left
-        )?.post(tap: .cghidEventTap)
+        )?.postFromScoot()
 
         usleep(50000 * 4)
 
@@ -109,7 +109,7 @@ struct Mouse {
             mouseType: .leftMouseDragged,
             mouseCursorPosition: end,
             mouseButton: .left
-        )?.post(tap: .cghidEventTap)
+        )?.postFromScoot()
 
         usleep(50000)
 
@@ -118,7 +118,7 @@ struct Mouse {
             mouseType: .leftMouseUp,
             mouseCursorPosition: end,
             mouseButton: .left
-        )?.post(tap: .cghidEventTap)
+        )?.postFromScoot()
     }
 
     func scroll(x deltaX: Int, y deltaY: Int) {
@@ -129,7 +129,7 @@ struct Mouse {
             wheel1: Int32(deltaY),
             wheel2: Int32(deltaX),
             wheel3: 0
-        )?.post(tap: .cghidEventTap)
+        )?.postFromScoot()
     }
 
     // MARK: Convenience
@@ -187,6 +187,25 @@ struct Mouse {
         case .right:
             scroll(x: -offset, y: 0)
         }
+    }
+
+}
+
+extension Mouse {
+
+    static let syntheticEventTag: Int64 = 0x5C007
+
+}
+
+extension CGEvent {
+
+    var isFromScoot: Bool {
+        getIntegerValueField(.eventSourceUserData) == Mouse.syntheticEventTag
+    }
+
+    func postFromScoot() {
+        setIntegerValueField(.eventSourceUserData, value: Mouse.syntheticEventTag)
+        post(tap: .cghidEventTap)
     }
 
 }
