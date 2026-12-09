@@ -1,3 +1,4 @@
+import AXSwift
 import Cocoa
 import Carbon
 import OSLog
@@ -26,6 +27,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }()
 
     let cursorMarker = CursorMarker()
+
+    var pendingActivationObserver: NSObjectProtocol?
 
     var jumpWindowControllers = [JumpWindowController]()
 
@@ -321,9 +324,60 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         bringToForeground()
     }
 
+    func focusWindow(of element: Accessibility.Element) {
+        guard let runningApp = NSRunningApplication(processIdentifier: element.processIdentifier),
+              let app = Application(runningApp) else {
+            return
+        }
+
+        let isFrontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier == element.processIdentifier
+        let focusedWindow: UIElement? = try? app.attribute(.focusedWindow)
+
+        guard !(isFrontmost && focusedWindow == element.window) else {
+            return
+        }
+
+        try? element.window.setAttribute(.main, value: true)
+        try? element.window.performAction(.raise)
+
+        if isFrontmost {
+            DispatchQueue.main.async {
+                self.bringToForeground()
+            }
+            return
+        }
+
+        stopWaitingForActivation()
+
+        pendingActivationObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            let activated = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+
+            guard activated?.processIdentifier == element.processIdentifier else {
+                return
+            }
+
+            self?.stopWaitingForActivation()
+            self?.bringToForeground()
+        }
+
+        try? app.setAttribute(.frontmost, value: true)
+    }
+
+    func stopWaitingForActivation() {
+        if let observer = pendingActivationObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
+        }
+        pendingActivationObserver = nil
+    }
+
     // MARK: Deactivation
 
     func bringToBackground() {
+        stopWaitingForActivation()
         inputWindow.hideJumpViews()
         inputWindow.orderOut(self)
         jumpWindows.forEach { window in
