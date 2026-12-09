@@ -250,16 +250,16 @@ extension KeyboardInputWindow {
             let stepSize = direction == .up || direction == .down ? stepHeight : stepWidth
 
             switch modifiers {
-            case [.shift], [.shift, .option]:
+            case [.control], [.control, .option]:
                 mouse.move(direction, stepSize: stepSize, stepMultiple: largeMoveMultiple)
                 return true
             case [.option]:
                 mouse.move(direction, stepSize: stepSize, stepMultiple: numStepsPerCell)
                 return true
-            case [.shift, .command]:
+            case [.shift]:
                 mouse.scroll(direction, stepSize: scrollStep)
                 return true
-            case [.shift, .command, .option]:
+            case [.shift, .option]:
                 mouse.scroll(direction, stepSize: scrollStep, stepMultiple: largeScrollMultiple)
                 return true
             default:
