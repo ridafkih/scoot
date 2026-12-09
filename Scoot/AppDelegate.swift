@@ -25,6 +25,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.windows.compactMap({ $0 as? KeyboardInputWindow }).first!
     }()
 
+    let cursorMarker = CursorMarker()
+
     var jumpWindowControllers = [JumpWindowController]()
 
     var jumpWindows: [JumpWindow] {
