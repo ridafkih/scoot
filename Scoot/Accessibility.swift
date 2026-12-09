@@ -96,11 +96,19 @@ struct Accessibility {
     // incomplete picture of all available elements.
     //
     // For additional notes and discussion, see: https://github.com/mjrusso/scoot/issues/11
+    private static let enhancedUserInterfaceQueue = DispatchQueue(
+        label: "Scoot.enhancedUserInterface",
+        qos: .utility,
+        attributes: .concurrent
+    )
+
     static func enableEnhancedUserInterfaceForAllApps() {
         NSWorkspace.shared.runningApplications.filter {
             $0.activationPolicy == .regular
         }.forEach { app in
-            Accessibility.enableEnhancedUserInterfaceIfNecessary(for: app)
+            enhancedUserInterfaceQueue.async {
+                Accessibility.enableEnhancedUserInterfaceIfNecessary(for: app)
+            }
         }
 
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -112,7 +120,9 @@ struct Accessibility {
                 return
             }
 
-            Accessibility.enableEnhancedUserInterfaceIfNecessary(for: app)
+            enhancedUserInterfaceQueue.async {
+                Accessibility.enableEnhancedUserInterfaceIfNecessary(for: app)
+            }
         }
     }
 
