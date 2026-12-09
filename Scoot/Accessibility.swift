@@ -275,6 +275,71 @@ struct Accessibility {
         return elements
     }
 
+    private static func values(
+        of element: UIElement,
+        _ attributes: [Attribute]
+    ) -> [Attribute: AnyObject] {
+        var fetched: CFArray?
+
+        guard AXUIElementCopyMultipleAttributeValues(
+            element.element,
+            attributes.map { $0.rawValue } as CFArray,
+            AXCopyMultipleAttributeOptions(rawValue: 0),
+            &fetched
+        ) == .success, let values = fetched as? [AnyObject] else {
+            return [:]
+        }
+
+        var result = [Attribute: AnyObject]()
+
+        for (attribute, value) in zip(attributes, values) {
+            if value is NSNull {
+                continue
+            }
+
+            if CFGetTypeID(value) == AXValueGetTypeID(), AXValueGetType(value as! AXValue) == .axError {
+                continue
+            }
+
+            result[attribute] = value
+        }
+
+        return result
+    }
+
+    private static func rect(from value: AnyObject?) -> CGRect? {
+        guard let value = value, CFGetTypeID(value) == AXValueGetTypeID() else {
+            return nil
+        }
+
+        var rect = CGRect.zero
+
+        guard AXValueGetValue(value as! AXValue, .cgRect, &rect) else {
+            return nil
+        }
+
+        return rect
+    }
+
+    private static func uiElements(from value: AnyObject?) -> [UIElement] {
+        guard let array = value as? [AnyObject] else {
+            return []
+        }
+
+        return array.compactMap { item in
+            CFGetTypeID(item) == AXUIElementGetTypeID() ? UIElement(item as! AXUIElement) : nil
+        }
+    }
+
+    private static func isInteractive(_ role: Role) -> Bool {
+        switch role {
+        case .cell, .button, .radioButton, .link, .checkBox, .slider, .popUpButton, .menuButton, .incrementor, .handle:
+            return true
+        default:
+            return false
+        }
+    }
+
     static func getAccessibleElements(in window: UIElement, frame windowFrame: CGRect) -> [Element] {
         var elements = [Element]()
 
@@ -282,27 +347,11 @@ struct Accessibility {
             return elements
         }
 
-        func traverse(node: UIElement) {
-            guard let children: [UIElement] = try? node.arrayAttribute(.children) else {
-                return
-            }
+        func traverse(_ node: UIElement, children: [UIElement]) {
+            for child in children where child != node {
+                let values = Accessibility.values(of: child, [.frame, .role, .children])
 
-            for child in children {
-
-                // Bail, if the parent and child are (somehow?) the same node.
-                //
-                // See: https://github.com/mjrusso/scoot/issues/13
-                guard child != node else {
-                    continue
-                }
-
-                guard let frame: CGRect = try? child.attribute(.frame) else {
-                    continue
-                }
-
-                // Ignore any elements that don't intersect with the window
-                // bounds.
-                guard windowFrame.intersects(frame) else {
+                guard let frame = rect(from: values[.frame]), windowFrame.intersects(frame) else {
                     continue
                 }
 
@@ -312,40 +361,33 @@ struct Accessibility {
                     $0.frame.contains(convertedFrame)
                 })
 
-                let role: Role? = try? child.role()
+                if let screen = screen,
+                   let role = (values[.role] as? String).flatMap(Role.init(rawValue:)),
+                   isInteractive(role) {
+                    let details = Accessibility.values(
+                        of: child,
+                        [.subrole, .title, .description, .valueDescription, .enabled]
+                    )
 
-                if let role = role, let screen = screen {
-
-                    func addElement() {
-                        let element = Element(
-                            role: role,
-                            subrole: try? child.subrole(),
-                            title: try? child.attribute(.title),
-                            description: try? child.attribute(.description),
-                            valueDescription: try? child.attribute(.valueDescription),
-                            enabled: (try? child.attribute(.enabled)) ?? false,
-                            screen: screen,
-                            window: window,
-                            processIdentifier: processIdentifier,
-                            frame: convertedFrame
-                        )
-                        elements.append(element)
-                    }
-
-                    switch role {
-                    case .cell, .button, .radioButton, .link, .checkBox, .slider, .popUpButton, .menuButton, .incrementor, .handle:
-                        addElement()
-                    default:
-                        break
-                    }
+                    elements.append(Element(
+                        role: role,
+                        subrole: (details[.subrole] as? String).flatMap(Subrole.init(rawValue:)),
+                        title: details[.title] as? String,
+                        description: details[.description] as? String,
+                        valueDescription: details[.valueDescription] as? String,
+                        enabled: details[.enabled] as? Bool ?? false,
+                        screen: screen,
+                        window: window,
+                        processIdentifier: processIdentifier,
+                        frame: convertedFrame
+                    ))
                 }
 
-                traverse(node: child)
+                traverse(child, children: uiElements(from: values[.children]))
             }
-
         }
 
-        traverse(node: window)
+        traverse(window, children: uiElements(from: values(of: window, [.children])[.children]))
 
         return elements
     }
