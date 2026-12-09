@@ -11,7 +11,7 @@ extension KeyboardInputWindow: NSWindowDelegate {
         stopMonitoringScrollEvents()
         hideJumpViews()
 
-        appDelegate?.inputWindow.currentNode = nil
+        currentNode = nil
         appDelegate?.updateMenuBarStatusItemForInactiveState()
     }
 
