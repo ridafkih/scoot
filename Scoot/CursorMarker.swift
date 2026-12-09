@@ -74,9 +74,68 @@ final class CursorMarkerWindow: NSPanel {
 
 }
 
-final class CursorMarker {
+struct CursorSpring {
+
+    var position: NSPoint
+
+    var velocity = CGVector.zero
+
+    var target: NSPoint
+
+    let angularFrequency: CGFloat = 28
+
+    var isSettled: Bool {
+        abs(position.x - target.x) < 0.25 &&
+            abs(position.y - target.y) < 0.25 &&
+            hypot(velocity.dx, velocity.dy) < 4
+    }
+
+    init(at location: NSPoint) {
+        position = location
+        target = location
+    }
+
+    mutating func snap(to location: NSPoint) {
+        position = location
+        target = location
+        velocity = .zero
+    }
+
+    mutating func step(by deltaTime: CGFloat) {
+        let decay = exp(-angularFrequency * deltaTime)
+
+        func advance(_ displacement: CGFloat, _ speed: CGFloat) -> (CGFloat, CGFloat) {
+            let drift = speed + angularFrequency * displacement
+            return (
+                (displacement + drift * deltaTime) * decay,
+                (speed - angularFrequency * drift * deltaTime) * decay
+            )
+        }
+
+        let (x, dx) = advance(position.x - target.x, velocity.dx)
+        let (y, dy) = advance(position.y - target.y, velocity.dy)
+
+        position = NSPoint(x: target.x + x, y: target.y + y)
+        velocity = CGVector(dx: dx, dy: dy)
+
+        if isSettled {
+            snap(to: target)
+        }
+    }
+
+}
+
+final class CursorMarker: NSObject {
 
     private let window = CursorMarkerWindow()
+
+    private var spring = CursorSpring(at: NSEvent.mouseLocation)
+
+    private var displayLink: AnyObject?
+
+    private var fallbackTimer: Timer?
+
+    private var lastFrameTime: CFTimeInterval?
 
     private var globalMonitor: Any?
 
@@ -90,7 +149,7 @@ final class CursorMarker {
     ]
 
     func show() {
-        window.moveTip(to: NSEvent.mouseLocation)
+        snap(to: NSEvent.mouseLocation)
         window.orderFrontRegardless()
         SystemCursor.hide()
 
@@ -98,17 +157,18 @@ final class CursorMarker {
             return
         }
 
-        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: trackedEvents) { [weak self] _ in
-            self?.window.moveTip(to: NSEvent.mouseLocation)
+        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: trackedEvents) { [weak self] event in
+            self?.follow(event)
         }
 
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: trackedEvents) { [weak self] event in
-            self?.window.moveTip(to: NSEvent.mouseLocation)
+            self?.follow(event)
             return event
         }
     }
 
     func hide() {
+        stopAnimating()
         window.orderOut(nil)
         SystemCursor.show()
 
@@ -122,6 +182,72 @@ final class CursorMarker {
 
         globalMonitor = nil
         localMonitor = nil
+    }
+
+    private func follow(_ event: NSEvent) {
+        if event.cgEvent?.isFromScoot == true {
+            glide(to: NSEvent.mouseLocation)
+        } else {
+            snap(to: NSEvent.mouseLocation)
+        }
+    }
+
+    private func snap(to location: NSPoint) {
+        stopAnimating()
+        spring.snap(to: location)
+        window.moveTip(to: location)
+    }
+
+    private func glide(to location: NSPoint) {
+        spring.target = location
+        startAnimating()
+    }
+
+    private func startAnimating() {
+        guard displayLink == nil && fallbackTimer == nil else {
+            return
+        }
+
+        lastFrameTime = nil
+
+        if #available(macOS 14.0, *), let view = window.contentView {
+            let link = view.displayLink(target: self, selector: #selector(frame(_:)))
+            link.add(to: .main, forMode: .common)
+            displayLink = link
+        } else {
+            let timer = Timer(timeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in
+                self?.advance(to: CACurrentMediaTime())
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            fallbackTimer = timer
+        }
+    }
+
+    private func stopAnimating() {
+        if #available(macOS 14.0, *) {
+            (displayLink as? CADisplayLink)?.invalidate()
+        }
+        displayLink = nil
+        fallbackTimer?.invalidate()
+        fallbackTimer = nil
+        lastFrameTime = nil
+    }
+
+    @available(macOS 14.0, *)
+    @objc private func frame(_ link: CADisplayLink) {
+        advance(to: link.targetTimestamp)
+    }
+
+    private func advance(to time: CFTimeInterval) {
+        let deltaTime = lastFrameTime.map { time - $0 } ?? 1.0 / 120.0
+        lastFrameTime = time
+
+        spring.step(by: CGFloat(max(0, deltaTime)))
+        window.moveTip(to: spring.position)
+
+        if spring.isSettled {
+            stopAnimating()
+        }
     }
 
 }
