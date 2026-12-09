@@ -3,9 +3,9 @@ import OSLog
 
 extension KeyboardInputWindow: NSWindowDelegate {
 
-    func windowDidResignMain(_ notification: Notification) {
+    func windowDidResignKey(_ notification: Notification) {
         #if DEBUG
-        OSLog.main.debug("KeyboardInputWindow windowDidResignMain")
+        OSLog.main.debug("KeyboardInputWindow windowDidResignKey")
         #endif
 
         stopMonitoringScrollEvents()
@@ -15,9 +15,9 @@ extension KeyboardInputWindow: NSWindowDelegate {
         appDelegate?.updateMenuBarStatusItemForInactiveState()
     }
 
-    func windowDidBecomeMain(_ notification: Notification) {
+    func windowDidBecomeKey(_ notification: Notification) {
         #if DEBUG
-        OSLog.main.debug("KeyboardInputWindow windowDidBecomeMain")
+        OSLog.main.debug("KeyboardInputWindow windowDidBecomeKey")
         #endif
 
         startMonitoringScrollEvents()

@@ -1,6 +1,6 @@
 import Cocoa
 
-class TransparentWindow: NSWindow {
+class TransparentWindow: NSPanel {
 
     override func awakeFromNib() {
         super.awakeFromNib()
@@ -11,7 +11,9 @@ class TransparentWindow: NSWindow {
         isMovable = false
         ignoresMouseEvents = true
 
-        styleMask = .borderless
+        styleMask = [.borderless, .nonactivatingPanel]
+        hidesOnDeactivate = false
+        becomesKeyOnlyIfNeeded = false
         collectionBehavior = [
             // The window exists on all Spaces simultaneously.
             // This prevents the OS (or tiling window managers) from forcefully

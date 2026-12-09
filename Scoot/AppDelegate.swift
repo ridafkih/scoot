@@ -310,13 +310,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         self.inputWindow.showAppropriateJumpView()
 
-        NSApp.activate(ignoringOtherApps: true)
-
         DispatchQueue.main.async {
             self.jumpWindows.forEach { window in
                 window.orderFront(self)
             }
-            self.inputWindow.makeMain()
             self.inputWindow.makeKeyAndOrderFront(self)
         }
     }
@@ -329,7 +326,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Deactivation
 
     func bringToBackground() {
-        NSApp.hide(self)
+        inputWindow.orderOut(self)
+        jumpWindows.forEach { window in
+            window.orderOut(self)
+        }
     }
 
     // MARK: Actions
