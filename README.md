@@ -160,6 +160,9 @@ _Note:_ ⎋ signifies the Escape key.
 | ⌘←     | C-a   | ⇧-h | Move cursor to left edge of screen                          |
 | ⌘→     | C-e   | ⇧-l | Move cursor to right edge of screen                         |
 | ⌃L     | C-l   | ⇧-m | Move cursor to center, and (on repeat) cycle around corners |
+| ⌘1     |       |     | Move cursor to the center of the left third of the screen   |
+| ⌘2     |       |     | Move cursor to the center of the middle third (the center)  |
+| ⌘3     |       |     | Move cursor to the center of the right third of the screen  |
 
 ##### Clicking
 

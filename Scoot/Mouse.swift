@@ -170,6 +170,14 @@ struct Mouse {
         move(to: screen.point(for: landmark, relativeTo: NSEvent.mouseLocation))
     }
 
+    func move(toThird third: Int) {
+        guard let screen = currentScreen else {
+            return
+        }
+
+        move(to: screen.centerOfThird(third))
+    }
+
     // Mimic (somewhat) the recenter-top-bottom behavior in Emacs, by cycling
     // between the center of the screen, and the screen's corners.
     func cycle() {
