@@ -7,7 +7,7 @@ extension KeyboardInputWindow {
 
     /// Returns true, if the character or keycode is specifically reserved for a keyboard shortcut.
     func isReserved(_ character: Character, or keycode: UInt16) -> Bool {
-        let reservedCharacters: [Character] = ["\r", "[", "]", "=", "\\"]
+        let reservedCharacters: [Character] = ["\r", "[", "]", "=", "\\", "'"]
         let reservedKeycodes: [Int] = [
             kVK_Return,
             kVK_Escape,
@@ -21,6 +21,8 @@ extension KeyboardInputWindow {
     }
 
     override func keyDown(with event: NSEvent) {
+        isKeepingFocusThroughClick = false
+
         let modifiers = event.modifierFlags
             .intersection(.deviceIndependentFlagsMask)
             .subtracting([.function, .numericPad])
@@ -104,6 +106,10 @@ extension KeyboardInputWindow {
         case ("\\", false, _):
             appDelegate?.bringToBackground()
             mouse.doubleClick(button: .left)
+            return
+        case ("'", false, _):
+            isKeepingFocusThroughClick = true
+            mouse.click(button: .left)
             return
         default:
             break
