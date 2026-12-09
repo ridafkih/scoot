@@ -178,6 +178,10 @@ _Note:_ ↵ signifies the Return (a.k.a Enter) key. _(Sidenote: technically, Ret
 | ⇧↓     | ⇧-n   | C-f | Scroll down (at current cursor location)  |
 | ⇧←     | ⇧-b   | C-i | Scroll left (at current cursor location)  |
 | ⇧→     | ⇧-f   | C-a | Scroll right (at current cursor location) |
+| ⇧⌥↑    | ⇧-M-p | C-M-b | Scroll up, by a larger amount           |
+| ⇧⌥↓    | ⇧-M-n | C-M-f | Scroll down, by a larger amount         |
+| ⇧⌥←    | ⇧-M-b | C-M-i | Scroll left, by a larger amount         |
+| ⇧⌥→    | ⇧-M-f | C-M-a | Scroll right, by a larger amount        |
 
 ##### Presentation
 

@@ -116,6 +116,22 @@ extension KeyboardInputWindow {
 
         switch (mode, modifiers, character) {
 
+        case (.emacs, [.shift, .option], "P"), (.vi, [.control, .option], "b"),
+            (_, [.shift, .option], _) where Int(event.keyCode) == kVK_UpArrow:
+            mouse.scroll(.up, stepSize: 20, stepMultiple: 10)
+
+        case (.emacs, [.shift, .option], "N"), (.vi, [.control, .option], "f"),
+            (_, [.shift, .option], _) where Int(event.keyCode) == kVK_DownArrow:
+            mouse.scroll(.down, stepSize: 20, stepMultiple: 10)
+
+        case (.emacs, [.shift, .option], "B"), (.vi, [.control, .option], "i"),
+            (_, [.shift, .option], _) where Int(event.keyCode) == kVK_LeftArrow:
+            mouse.scroll(.left, stepSize: 20, stepMultiple: 10)
+
+        case (.emacs, [.shift, .option], "F"), (.vi, [.control, .option], "a"),
+            (_, [.shift, .option], _) where Int(event.keyCode) == kVK_RightArrow:
+            mouse.scroll(.right, stepSize: 20, stepMultiple: 10)
+
         case (.emacs, .shift, "P"), (.vi, .control, "b"),
             (_, .shift, _) where Int(event.keyCode) == kVK_UpArrow:
             mouse.scroll(.up, stepSize: 20)
