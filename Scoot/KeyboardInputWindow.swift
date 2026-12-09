@@ -67,6 +67,8 @@ class KeyboardInputWindow: TransparentWindow {
 
     var isHoldingDownLeftMouseButton = false
 
+    var isKeepingFocusThroughClick = false
+
     var scrollEventMonitor: Any?
 
     var scrollEventDebounceTimer: Timer?

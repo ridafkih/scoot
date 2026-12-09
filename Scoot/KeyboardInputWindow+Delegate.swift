@@ -9,6 +9,14 @@ extension KeyboardInputWindow: NSWindowDelegate {
         #endif
 
         stopMonitoringScrollEvents()
+
+        if isKeepingFocusThroughClick {
+            isKeepingFocusThroughClick = false
+            DispatchQueue.main.async {
+                self.makeKeyAndOrderFront(nil)
+            }
+            return
+        }
         hideJumpViews()
 
         currentNode = nil

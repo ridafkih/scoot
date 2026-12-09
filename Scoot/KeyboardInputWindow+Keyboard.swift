@@ -21,6 +21,8 @@ extension KeyboardInputWindow {
     }
 
     override func keyDown(with event: NSEvent) {
+        isKeepingFocusThroughClick = false
+
         let modifiers = event.modifierFlags
             .intersection(.deviceIndependentFlagsMask)
             .subtracting([.function, .numericPad])
@@ -106,11 +108,8 @@ extension KeyboardInputWindow {
             mouse.doubleClick(button: .left)
             return
         case ("'", false, _):
-            appDelegate?.bringToBackground()
-            usleep(10000)
+            isKeepingFocusThroughClick = true
             mouse.click(button: .left)
-            usleep(10000)
-            appDelegate?.bringToForeground()
             return
         default:
             break
