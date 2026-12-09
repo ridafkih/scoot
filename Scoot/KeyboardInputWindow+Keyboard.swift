@@ -159,6 +159,12 @@ extension KeyboardInputWindow {
             (_, .shift, _) where Int(event.keyCode) == kVK_RightArrow:
             mouse.scroll(.right, stepSize: 20)
 
+        case (_, .option, _) where Int(event.keyCode) == kVK_UpArrow:
+            moveToBeginningOfParagraph(self)
+
+        case (_, .option, _) where Int(event.keyCode) == kVK_DownArrow:
+            moveToEndOfParagraph(self)
+
         case (.emacs, .control, "a"):
             // Emacs: move-beginning-of-line
             moveToBeginningOfLine(self)
