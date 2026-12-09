@@ -92,6 +92,7 @@ final class CursorMarker {
     func show() {
         window.moveTip(to: NSEvent.mouseLocation)
         window.orderFrontRegardless()
+        SystemCursor.hide()
 
         guard globalMonitor == nil else {
             return
@@ -109,6 +110,7 @@ final class CursorMarker {
 
     func hide() {
         window.orderOut(nil)
+        SystemCursor.show()
 
         if let globalMonitor = globalMonitor {
             NSEvent.removeMonitor(globalMonitor)
