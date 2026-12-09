@@ -3,17 +3,21 @@ import Carbon.HIToolbox
 
 extension KeyboardInputWindow {
 
+    var labelQuery: String {
+        appDelegate?.sessionState.mode?.labelQuery ?? ""
+    }
+
     func handleLabelSearchKey(_ event: NSEvent, modifiers: NSEvent.ModifierFlags) -> Bool {
         switch Int(event.keyCode) {
         case kVK_Escape:
             guard !labelQuery.isEmpty else {
                 return false
             }
-            updateLabelQuery("")
+            appDelegate?.updateLabelQuery("")
             return true
         case kVK_Delete:
             if !labelQuery.isEmpty {
-                updateLabelQuery(String(labelQuery.dropLast()))
+                typeLabelQuery(String(labelQuery.dropLast()))
             }
             return true
         case kVK_Return, kVK_ANSI_KeypadEnter, kVK_Tab, kVK_ForwardDelete,
@@ -30,38 +34,19 @@ extension KeyboardInputWindow {
             return false
         }
 
-        updateLabelQuery(labelQuery + characters)
+        typeLabelQuery(labelQuery + characters)
         return true
     }
 
-    func updateLabelQuery(_ query: String) {
-        labelQuery = query
-        labelMatches = rankedLabelMatches(for: query)
-        appDelegate?.cursorMarker.caption = query
+    private func typeLabelQuery(_ query: String) {
+        appDelegate?.updateLabelQuery(query)
 
-        let shownElements = query.trimmingCharacters(in: .whitespaces).isEmpty
-            ? elementsForElementBasedNavigation.filter { $0.label != nil }
-            : labelMatches
-
-        appDelegate?.jumpWindowControllers.forEach { controller in
-            guard let screen = controller.assignedScreen else {
-                return
-            }
-
-            controller.viewController.elements = shownElements
-                .filter { $0.screen == screen }
-                .map { ($0, $0.label ?? "") }
-            controller.viewController.redrawElements()
-        }
-
-        if let best = labelMatches.first {
-            mouse.move(to: CGPoint(x: best.frame.midX, y: best.frame.midY))
-        } else if !query.isEmpty {
+        if !query.trimmingCharacters(in: .whitespaces).isEmpty && labelMatches.isEmpty {
             flashFeedback(duration: 0.4)
         }
     }
 
-    func rankedLabelMatches(for query: String) -> [Accessibility.Element] {
+    func rankedLabelMatches(for query: String, in elements: [Accessibility.Element]) -> [Accessibility.Element] {
         let needle = query.trimmingCharacters(in: .whitespaces)
 
         guard !needle.isEmpty else {
@@ -72,7 +57,7 @@ extension KeyboardInputWindow {
         let cursor = NSEvent.mouseLocation
 
         let scored: [(element: Accessibility.Element, rank: Int, length: Int, distance: CGFloat)] =
-            searchableElements.compactMap { element in
+            elements.compactMap { element in
                 guard let label = element.label,
                       let range = label.range(of: needle, options: options) else {
                     return nil

@@ -39,12 +39,12 @@ extension KeyboardInputWindow {
 
     override func cancelOperation(_ sender: Any?) {
         defer {
-            currentNode = nil
             isHoldingDownLeftMouseButton = false
         }
 
         if isWalkingDecisionTree {
             flashFeedback(duration: 0.4)
+            appDelegate?.updateTypedSequence([])
         } else {
             appDelegate?.bringToBackground()
         }

@@ -37,10 +37,10 @@ extension KeyboardInputWindow {
 
     @IBAction func increaseContrast(_ sender: NSMenuItem) {
         switch activeJumpMode {
-        case .element:
+        case .element?:
             let delta = UserSettings.Constants.Sliders.elementViewOverallContrast.step
             modifyElementViewContrast(by: delta)
-        case .grid:
+        case .grid?:
             let delta = UserSettings.Constants.Sliders.gridViewOverallContrast.step
             modifyGridViewContrast(by: delta)
         default:
@@ -50,10 +50,10 @@ extension KeyboardInputWindow {
 
     @IBAction func decreaseContrast(_ sender: NSMenuItem) {
         switch activeJumpMode {
-        case .element:
+        case .element?:
             let delta = UserSettings.Constants.Sliders.elementViewOverallContrast.step
             modifyElementViewContrast(by: -delta)
-        case .grid:
+        case .grid?:
             let delta = UserSettings.Constants.Sliders.gridViewOverallContrast.step
             modifyGridViewContrast(by: -delta)
         default:

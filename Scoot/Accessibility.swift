@@ -181,6 +181,10 @@ struct Accessibility {
         }
     }
 
+    static func processIdentifiersWithVisibleWindows() -> Set<pid_t> {
+        Set(onScreenWindows().filter { $0.layer == 0 }.map { $0.processIdentifier })
+    }
+
     private static func accessibilityWindows(of processIdentifiers: [pid_t]) -> [pid_t: [(window: UIElement, frame: CGRect)]] {
         var windowsByProcess = [pid_t: [(window: UIElement, frame: CGRect)]]()
         let lock = NSLock()

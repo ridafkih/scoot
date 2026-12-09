@@ -9,6 +9,9 @@ extension KeyboardInputWindow {
     // See https://github.com/mjrusso/scoot/issues/3 for more details.
 
     func startMonitoringScrollEvents() {
+        guard scrollEventMonitor == nil else {
+            return
+        }
 
         #if DEBUG
         OSLog.main.debug("Registering monitor for scroll events.")
@@ -17,34 +20,7 @@ extension KeyboardInputWindow {
         scrollEventMonitor = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel) {
             [weak self] _ in
 
-            guard let self = self else {
-                return
-            }
-
-            guard self.activeJumpMode == .element else {
-                return
-            }
-
-            guard let app = self.appDelegate?.currentApp else {
-                return
-            }
-
-            self.appDelegate?.jumpViewControllers.forEach {
-                $0.hideElements()
-            }
-
-            self.scrollEventDebounceTimer?.invalidate()
-
-            self.scrollEventDebounceTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: false) { _ in
-                // The timer is scheduled on the main run loop.
-                MainActor.assumeIsolated {
-                    self.initializeCoreDataStructuresForElementBasedMovement(of: app)
-                    self.appDelegate?.jumpViewControllers.forEach {
-                        $0.redrawElements()
-                        $0.showElements()
-                    }
-                }
-            }
+            self?.appDelegate?.elementScanner.invalidate(settlingFor: 0.3)
         }
     }
 
@@ -76,13 +52,10 @@ extension KeyboardInputWindow {
         OSLog.main.debug("De-registering monitor for scroll events.")
         #endif
 
-        scrollEventDebounceTimer?.invalidate()
-
-        guard let scrollMonitor = scrollEventMonitor else {
-            return
+        if let scrollMonitor = scrollEventMonitor {
+            NSEvent.removeMonitor(scrollMonitor)
         }
-
-        NSEvent.removeMonitor(scrollMonitor)
+        scrollEventMonitor = nil
     }
 
 }

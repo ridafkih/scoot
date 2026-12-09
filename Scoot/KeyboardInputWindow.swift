@@ -17,60 +17,49 @@ class KeyboardInputWindow: TransparentWindow {
 
     let mouse = Mouse()
 
-    /// The currently-active jump mode, which determines whether element-based
-    /// or grid-based navigation is in use.
-    var activeJumpMode: JumpMode = .grid {
-        didSet {
-            currentNode = nil
-        }
+    var activeJumpMode: JumpMode? {
+        appDelegate?.sessionState.mode?.jumpMode
     }
 
     /// The decision tree enabling grid-based navigation.
     var treeForGridBasedNavigation: Tree<CGRect>!
 
-    /// The decision tree enabling element-based navigation.
-    var treeForElementBasedNavigation: Tree<CGRect>!
+    private(set) var labelMatches = [Accessibility.Element]()
 
-    var elementsForElementBasedNavigation = [Accessibility.Element]()
+    private var followedLabelMatch: Accessibility.Element?
 
-    var searchableElements = [Accessibility.Element]()
-
-    var labelQuery = ""
-
-    var labelMatches = [Accessibility.Element]()
-
-    /// The underlying data structure enabling cursor movement via a
-    /// character-based decision tree (as determined by the active jump mode).
     var currentTree: Tree<CGRect>? {
         switch activeJumpMode {
-        case .grid:
+        case .grid?:
             return treeForGridBasedNavigation
-        case .element:
-            return treeForElementBasedNavigation
-        case .freestyle, .label:
+        case .element?:
+            return appDelegate?.elementIndex?.tree
+        case .freestyle?, .label?, nil:
             return nil
         }
     }
 
-    // Non-nil, if the user is in the process of entering a key sequence to
-    // navigate via the decision tree.
-    var currentNode: Tree<CGRect>.Node? {
-        didSet {
-            if let currentNode = currentNode {
-                currentSequence.append(currentNode.label)
-            } else {
-                currentSequence = []
-            }
-            redrawJumpViews()
-        }
+    var currentSequence: [Character] {
+        appDelegate?.sessionState.mode?.typed ?? []
     }
 
-    // The sequence of characters that the user has entered, when navigating
-    // via the decision tree.
-    var currentSequence = [Character]()
+    var currentNode: Tree<CGRect>.Node? {
+        guard let tree = currentTree, !currentSequence.isEmpty else {
+            return nil
+        }
+
+        var node = tree.root
+        for character in currentSequence {
+            guard let next = node.step(by: character) else {
+                return nil
+            }
+            node = next
+        }
+        return node
+    }
 
     var isWalkingDecisionTree: Bool {
-        currentNode != nil
+        !currentSequence.isEmpty
     }
 
     var isHoldingDownLeftMouseButton = false
@@ -79,7 +68,6 @@ class KeyboardInputWindow: TransparentWindow {
 
     var scrollEventMonitor: Any?
 
-    var scrollEventDebounceTimer: Timer?
 
     var targetCellSize: CGSize {
         let targetSideLength = UserSettings.shared.targetGridCellSideLength
@@ -168,60 +156,64 @@ class KeyboardInputWindow: TransparentWindow {
         self.treeForGridBasedNavigation = tree
     }
 
-    func initializeCoreDataStructuresForElementBasedMovement(of app: NSRunningApplication) {
-        guard let jumpWindowControllers = appDelegate?.jumpWindowControllers else {
+    func render() {
+        let mode = appDelegate?.sessionState.mode
+        let index = appDelegate?.elementIndex
+
+        if let query = mode?.labelQuery, let index = index {
+            labelMatches = rankedLabelMatches(for: query, in: index.searchable)
+        } else {
+            labelMatches = []
+        }
+
+        appDelegate?.cursorMarker.caption = mode?.labelQuery
+
+        let shownElements = displayedElements(for: mode, in: index)
+
+        appDelegate?.jumpWindowControllers.forEach { controller in
+            guard let screen = controller.assignedScreen else {
+                return
+            }
+            controller.viewController.elements = shownElements.filter { $0.element.screen == screen }
+        }
+
+        redrawJumpViews()
+        followBestLabelMatch()
+    }
+
+    private func displayedElements(
+        for mode: SessionMode?,
+        in index: ElementIndex?
+    ) -> [(element: Accessibility.Element, sequence: String)] {
+        guard let mode = mode, let index = index else {
+            return []
+        }
+
+        switch mode {
+        case .element:
+            return index.navigable
+        case .label(let query) where query.trimmingCharacters(in: .whitespaces).isEmpty:
+            return index.navigable.compactMap { pair in
+                pair.element.label.map { (element: pair.element, sequence: $0) }
+            }
+        case .label:
+            return labelMatches.map { (element: $0, sequence: $0.label ?? "") }
+        case .grid, .freestyle:
+            return []
+        }
+    }
+
+    private func followBestLabelMatch() {
+        let best = labelMatches.first
+        defer {
+            followedLabelMatch = best
+        }
+
+        guard let best = best, best != followedLabelMatch else {
             return
         }
 
-        OSLog.main.log("Preparing data structures for element-based nav")
-
-        searchableElements = Accessibility
-          .getAccessibleElementsForVisibleWindows(focusedApp: app)
-
-        let elements = searchableElements
-        // Because Scoot places labels vertically, horizontal congestion is
-        // less of an issue in practice. For this reason, add padding in the y
-        // direction only (`paddingY`).
-          .reducingCrowding(intersectionThreshold: 0.1, paddingX: 0.0, paddingY: 10.0)
-
-        elementsForElementBasedNavigation = elements
-
-        var data = [(elements: [Accessibility.Element], screenRects: [CGRect])]()
-
-        for jumpWindowController in jumpWindowControllers {
-            guard let screen = jumpWindowController.assignedScreen else {
-                return
-            }
-
-            let elements = elements.filter {
-                screen == $0.screen
-            }
-
-            let screenRects: [CGRect] = elements.map {
-                $0.frame
-            }
-
-            data.append((elements, screenRects))
-        }
-
-        let candidates = data.flatMap { $0.screenRects }
-
-        let tree = Tree(
-            candidates: candidates,
-            keys: determineAvailableKeys(numCandidates: candidates.count)
-        )
-
-        for (n, (elements, _)) in data.enumerated() {
-            let startIndex = data[0..<n].reduce(0, { $0 + $1.elements.count })
-            let endIndex = startIndex + elements.count
-
-            let sequences = tree.sequences[startIndex..<endIndex]
-
-            let viewController = jumpWindowControllers[n].viewController
-            viewController.elements = Array(zip(elements, sequences))
-        }
-
-        self.treeForElementBasedNavigation = tree
+        mouse.move(to: CGPoint(x: best.frame.midX, y: best.frame.midY))
     }
 
     func determineAvailableKeys(numCandidates: Int) -> [Character] {

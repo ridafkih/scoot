@@ -28,7 +28,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     let cursorMarker = CursorMarker()
 
-    var pendingActivationObserver: NSObjectProtocol?
+    let elementScanner = ElementScanner()
+
+    let windowObserver = WindowObserver()
 
     var jumpWindowControllers = [JumpWindowController]()
 
@@ -38,22 +40,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     var jumpViewControllers: [JumpViewController] {
         jumpWindowControllers.compactMap { $0.contentViewController as? JumpViewController }
-    }
-
-    /// The frontmost application at the moment when Scoot was most recently
-    /// invoked. (If Scoot happens to be the frontmost app when it is invoked,
-    /// the previous frontmost app is returned.)
-    var currentApp: NSRunningApplication? {
-        didSet {
-            // Don't allow Scoot to be set as the current app; instead, retain
-            // the previous value. (This behaviour provides a simple mechanism
-            // for recomputing available elements when using element-based
-            // navigation: simply re-invoke Scoot, even if it is frontmost.)
-            guard currentApp != .current else {
-                currentApp = oldValue
-                return
-            }
-        }
     }
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
@@ -102,6 +88,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
 
         Accessibility.enableEnhancedUserInterfaceForAllApps()
+
+        elementScanner.onChange = { [weak self] scan in
+            self?.elementScanDidChange(scan)
+        }
+
+        windowObserver.onChange = { [weak self] in
+            self?.windowsDidChange()
+        }
 
         GlobalKeybindings.synchronizeMenuBarItemsWithGlobalKeyboardShortcuts()
         GlobalKeybindings.registerGlobalKeyboardShortcuts()
@@ -207,6 +201,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 // always rebuild all jump windows.
                 self.rebuildJumpWindows()
 
+                if self.sessionState.isActive {
+                    self.inputWindow.showAppropriateJumpView()
+                    self.presentWindows()
+                    self.elementScanner.invalidate()
+                }
+
                 OSLog.main.log("Finished responding to screen change.")
             }
         }
@@ -291,37 +291,113 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             menuBarStatusItemFilledImage?.withTintColor(.systemRed)
     }
 
-    // MARK: Activation
-
-    func bringToForeground() {
-        self.currentApp = NSWorkspace.shared.frontmostApplication
-
-        OSLog.main.log("Scoot invoked with frontmost app: \(String(describing: self.currentApp?.localizedName ?? "<unknown>"), privacy: .private(mask: .hash))")
-
-        let activeJumpMode = self.inputWindow.activeJumpMode
-
-        if let app = self.currentApp , activeJumpMode == .element || activeJumpMode == .label {
-            // For performance reasons, only traverse the accessibility tree if
-            // the user is actually using the element-based navigation mode.
-            // See https://github.com/mjrusso/scoot/issues/26 for more details.
-            self.inputWindow.initializeCoreDataStructuresForElementBasedMovement(of: app)
-        }
-
-        OSLog.main.log("Using \(String(describing: activeJumpMode), privacy: .public) jump mode")
-
-        self.inputWindow.showAppropriateJumpView()
-
-        DispatchQueue.main.async {
-            self.jumpWindows.forEach { window in
-                window.orderFront(self)
-            }
-            self.inputWindow.makeKeyAndOrderFront(self)
+    private(set) var sessionState = SessionState.inactive {
+        didSet {
+            sessionStateDidChange(from: oldValue)
         }
     }
 
+    private(set) var elementIndex: ElementIndex?
+
     func bringToForeground(using jumpMode: JumpMode) {
-        inputWindow.activeJumpMode = jumpMode
-        bringToForeground()
+        OSLog.main.log("Scoot invoked in \(String(describing: jumpMode), privacy: .public) mode")
+
+        sessionState = .active(SessionMode(jumpMode))
+        presentWindows()
+        elementScanner.invalidate()
+    }
+
+    func bringToBackground() {
+        sessionState = .inactive
+    }
+
+    func updateTypedSequence(_ typed: [Character]) {
+        guard let mode = sessionState.mode else {
+            return
+        }
+        sessionState = .active(mode.typing(typed))
+    }
+
+    func updateLabelQuery(_ query: String) {
+        guard let mode = sessionState.mode else {
+            return
+        }
+        sessionState = .active(mode.searching(query))
+    }
+
+    private func sessionStateDidChange(from oldState: SessionState) {
+        switch (oldState.mode, sessionState.mode) {
+        case (nil, let mode?):
+            beginSession()
+            enter(mode)
+        case (let oldMode?, let mode?) where oldMode.jumpMode != mode.jumpMode:
+            enter(mode)
+        case (_?, nil):
+            endSession()
+        default:
+            break
+        }
+
+        inputWindow.render()
+    }
+
+    private func beginSession() {
+        cursorMarker.show()
+        windowObserver.start()
+        inputWindow.startMonitoringScrollEvents()
+        inputWindow.startMonitoringPhysicalClicks()
+        updateMenuBarStatusItemForActiveState()
+    }
+
+    private func enter(_ mode: SessionMode) {
+        elementScanner.isEnabled = mode.usesElements
+        inputWindow.showAppropriateJumpView()
+    }
+
+    private func endSession() {
+        elementScanner.isEnabled = false
+        windowObserver.stop()
+        inputWindow.stopMonitoringPhysicalClicks()
+        inputWindow.stopMonitoringScrollEvents()
+        cursorMarker.hide()
+        inputWindow.hideJumpViews()
+        inputWindow.orderOut(self)
+        jumpWindows.forEach { window in
+            window.orderOut(self)
+        }
+        updateMenuBarStatusItemForInactiveState()
+    }
+
+    private func presentWindows() {
+        jumpWindows.forEach { window in
+            window.orderFront(self)
+        }
+        inputWindow.makeKeyAndOrderFront(self)
+    }
+
+    private func windowsDidChange() {
+        guard sessionState.isActive else {
+            return
+        }
+
+        cursorMarker.reassertSystemCursorHidden()
+        elementScanner.invalidate()
+    }
+
+    private func elementScanDidChange(_ scan: ElementScan?) {
+        elementIndex = scan.map {
+            ElementIndex(
+                scan: $0,
+                screens: jumpWindowControllers.compactMap { $0.assignedScreen },
+                keys: inputWindow.determineAvailableKeys(numCandidates:)
+            )
+        }
+
+        if case .active(.element(let typed)) = sessionState, !typed.isEmpty {
+            updateTypedSequence([])
+        } else {
+            inputWindow.render()
+        }
     }
 
     func focusWindow(of element: Accessibility.Element) {
@@ -340,66 +416,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         try? element.window.setAttribute(.main, value: true)
         try? element.window.performAction(.raise)
 
-        if isFrontmost {
-            DispatchQueue.main.async {
-                self.bringToForeground()
-            }
-            return
+        if !isFrontmost {
+            try? app.setAttribute(.frontmost, value: true)
         }
-
-        stopWaitingForActivation()
-
-        pendingActivationObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didActivateApplicationNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] notification in
-            let activated = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-
-            guard activated?.processIdentifier == element.processIdentifier else {
-                return
-            }
-
-            self?.stopWaitingForActivation()
-            self?.bringToForeground()
-        }
-
-        try? app.setAttribute(.frontmost, value: true)
-    }
-
-    func stopWaitingForActivation() {
-        if let observer = pendingActivationObserver {
-            NSWorkspace.shared.notificationCenter.removeObserver(observer)
-        }
-        pendingActivationObserver = nil
-    }
-
-    // MARK: Deactivation
-
-    func bringToBackground() {
-        stopWaitingForActivation()
-        inputWindow.hideJumpViews()
-        inputWindow.orderOut(self)
-        jumpWindows.forEach { window in
-            window.orderOut(self)
-        }
-    }
-
-    /// Safety net: never leave the overlay up when Scoot is no longer active
-    /// (for example when another app is activated without going through the
-    /// click path).
-    func applicationDidResignActive(_ notification: Notification) {
-
-        #if DEBUG
-        OSLog.main.debug("AppDelegate: applicationDidResignActive")
-        #endif
-
-        for viewController in jumpViewControllers {
-            viewController.hideGrid()
-            viewController.hideElements()
-        }
-
-        jumpWindows.forEach { $0.orderOut(nil) }
     }
 
     // MARK: Actions
@@ -451,7 +470,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         rebuildJumpWindows()
 
-        bringToForeground()
+        bringToForeground(using: sessionState.mode?.jumpMode ?? .grid)
     }
 
     @IBAction func toggleJumpWindowTint(_ sender: NSMenuItem) {
