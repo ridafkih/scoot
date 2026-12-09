@@ -39,12 +39,16 @@ extension KeyboardInputWindow {
         labelMatches = rankedLabelMatches(for: query)
         appDelegate?.cursorMarker.caption = query
 
+        let shownElements = query.trimmingCharacters(in: .whitespaces).isEmpty
+            ? elementsForElementBasedNavigation.filter { $0.label != nil }
+            : labelMatches
+
         appDelegate?.jumpWindowControllers.forEach { controller in
             guard let screen = controller.assignedScreen else {
                 return
             }
 
-            controller.viewController.elements = labelMatches
+            controller.viewController.elements = shownElements
                 .filter { $0.screen == screen }
                 .map { ($0, $0.label ?? "") }
             controller.viewController.redrawElements()
