@@ -7,7 +7,7 @@ extension KeyboardInputWindow {
 
     /// Returns true, if the character or keycode is specifically reserved for a keyboard shortcut.
     func isReserved(_ character: Character, or keycode: UInt16) -> Bool {
-        let reservedCharacters: [Character] = ["\r", "[", "]", "=", "\\"]
+        let reservedCharacters: [Character] = ["\r", "[", "]", "=", "\\", "'"]
         let reservedKeycodes: [Int] = [
             kVK_Return,
             kVK_Escape,
@@ -104,6 +104,13 @@ extension KeyboardInputWindow {
         case ("\\", false, _):
             appDelegate?.bringToBackground()
             mouse.doubleClick(button: .left)
+            return
+        case ("'", false, _):
+            appDelegate?.bringToBackground()
+            usleep(10000)
+            mouse.click(button: .left)
+            usleep(10000)
+            appDelegate?.bringToForeground()
             return
         default:
             break
