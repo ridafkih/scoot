@@ -44,6 +44,10 @@ extension NSScreen {
         case rightEdge
     }
 
+    func centerOfThird(_ third: Int) -> CGPoint {
+        CGPoint(x: frame.minX + frame.width * CGFloat(third * 2 + 1) / 6, y: frame.midY)
+    }
+
     func point(for landmark: RelativeLandmark, relativeTo point: NSPoint) -> CGPoint {
         let padding = Self.edgePadding
         let frame = self.frame.insetBy(dx: padding, dy: padding)

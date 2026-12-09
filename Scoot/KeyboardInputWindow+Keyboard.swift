@@ -47,6 +47,11 @@ extension KeyboardInputWindow {
             return
         }
 
+        if modifiers == [.command], let third = third(of: event) {
+            mouse.move(toThird: third)
+            return
+        }
+
         let isJumpKey = modifiers.isEmpty && characters.count == 1 && event.specialKey == nil &&
             !isReserved(character, or: event.keyCode) && !mode.isCharacterSpecial(character)
 
@@ -294,6 +299,19 @@ extension KeyboardInputWindow {
             return .left
         case kVK_RightArrow:
             return .right
+        default:
+            return nil
+        }
+    }
+
+    private func third(of event: NSEvent) -> Int? {
+        switch Int(event.keyCode) {
+        case kVK_ANSI_1, kVK_ANSI_Keypad1:
+            return 0
+        case kVK_ANSI_2, kVK_ANSI_Keypad2:
+            return 1
+        case kVK_ANSI_3, kVK_ANSI_Keypad3:
+            return 2
         default:
             return nil
         }
