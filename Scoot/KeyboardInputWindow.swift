@@ -33,6 +33,12 @@ class KeyboardInputWindow: TransparentWindow {
 
     var elementsForElementBasedNavigation = [Accessibility.Element]()
 
+    var searchableElements = [Accessibility.Element]()
+
+    var labelQuery = ""
+
+    var labelMatches = [Accessibility.Element]()
+
     /// The underlying data structure enabling cursor movement via a
     /// character-based decision tree (as determined by the active jump mode).
     var currentTree: Tree<CGRect>? {
@@ -169,8 +175,10 @@ class KeyboardInputWindow: TransparentWindow {
 
         OSLog.main.log("Preparing data structures for element-based nav")
 
-        let elements = Accessibility
+        searchableElements = Accessibility
           .getAccessibleElementsForVisibleWindows(focusedApp: app)
+
+        let elements = searchableElements
         // Because Scoot places labels vertically, horizontal congestion is
         // less of an issue in practice. For this reason, add padding in the y
         // direction only (`paddingY`).

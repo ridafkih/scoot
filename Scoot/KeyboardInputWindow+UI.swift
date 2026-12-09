@@ -16,10 +16,12 @@ extension KeyboardInputWindow {
                 $0.viewController.hideGrid()
                 $0.viewController.hideElements()
             case .label:
-                $0.viewController.elements = []
                 $0.viewController.showElements()
                 $0.viewController.hideGrid()
             }
+        }
+        if activeJumpMode == .label {
+            updateLabelQuery("")
         }
         appDelegate?.useElementBasedNavigationMenuItem.isHidden = true
         appDelegate?.useGridBasedNavigationMenuItem.isHidden = true

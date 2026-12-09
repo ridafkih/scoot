@@ -41,6 +41,12 @@ struct Accessibility {
                    height: frame.height)
         }
 
+        var label: String? {
+            [title, description, valueDescription]
+                .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .first { !$0.isEmpty }
+        }
+
         /// The element's width.
         var width: CGFloat {
             frame.width

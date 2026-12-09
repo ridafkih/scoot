@@ -27,6 +27,10 @@ extension KeyboardInputWindow {
             .intersection(.deviceIndependentFlagsMask)
             .subtracting([.function, .numericPad])
 
+        if activeJumpMode == .label && handleLabelSearchKey(event, modifiers: modifiers) {
+            return
+        }
+
         guard let characters = event.charactersIgnoringModifiers else {
             return
         }
