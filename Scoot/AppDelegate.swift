@@ -22,7 +22,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @IBOutlet weak var useFreestyleNavigationMenuItem: NSMenuItem!
 
     lazy var inputWindow: KeyboardInputWindow = {
-        NSApp.orderedWindows.compactMap({ $0 as? KeyboardInputWindow }).first!
+        NSApp.windows.compactMap({ $0 as? KeyboardInputWindow }).first!
     }()
 
     var jumpWindowControllers = [JumpWindowController]()
@@ -306,13 +306,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         self.inputWindow.showAppropriateJumpView()
 
-        NSApp.activate(ignoringOtherApps: true)
-
         DispatchQueue.main.async {
             self.jumpWindows.forEach { window in
                 window.orderFront(self)
             }
-            self.inputWindow.makeMain()
             self.inputWindow.makeKeyAndOrderFront(self)
         }
     }
@@ -325,16 +322,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Deactivation
 
     func bringToBackground() {
-        // Hide the overlay explicitly. `NSApp.hide` alone can leave the labels on
-        // screen: the jump windows are borderless, transparent and join all
-        // Spaces, and the input window does not always resign main when the app
-        // is hidden, so `windowDidResignMain` — the other place that hides the
-        // labels — is skipped, and they stay stranded while the target window
-        // moves underneath.
         inputWindow.hideJumpViews()
-        jumpWindows.forEach { $0.orderOut(nil) }
-
-        NSApp.hide(self)
+        inputWindow.orderOut(self)
+        jumpWindows.forEach { window in
+            window.orderOut(self)
+        }
     }
 
     /// Safety net: never leave the overlay up when Scoot is no longer active
