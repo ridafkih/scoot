@@ -168,7 +168,7 @@ class KeyboardInputWindow: TransparentWindow {
         OSLog.main.log("Preparing data structures for element-based nav")
 
         let elements = Accessibility
-          .getAccessibleElementsForFocusedWindow(of: app)
+          .getAccessibleElementsForVisibleWindows(focusedApp: app)
         // Because Scoot places labels vertically, horizontal congestion is
         // less of an issue in practice. For this reason, add padding in the y
         // direction only (`paddingY`).

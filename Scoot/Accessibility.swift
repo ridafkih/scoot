@@ -138,22 +138,129 @@ struct Accessibility {
         }
     }
 
-    static func getAccessibleElementsForFocusedWindow(of runningApp: NSRunningApplication) -> [Element] {
-        guard let app = Application(runningApp) else {
+    private struct OnScreenWindow {
+        let processIdentifier: pid_t
+        let frame: CGRect
+        let layer: Int
+    }
+
+    private struct ScanTarget {
+        let window: UIElement
+        let frame: CGRect
+        let coveringFrames: [CGRect]
+    }
+
+    private static func onScreenWindows() -> [OnScreenWindow] {
+        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+
+        guard let entries = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else {
             return []
         }
 
-        guard let focusedWindow: UIElement = try? app.attribute(.focusedWindow) else {
-            return []
+        let ownProcessIdentifier = ProcessInfo.processInfo.processIdentifier
+
+        return entries.compactMap { entry in
+            guard
+                let processIdentifier = entry[kCGWindowOwnerPID as String] as? pid_t,
+                processIdentifier != ownProcessIdentifier,
+                let layer = entry[kCGWindowLayer as String] as? Int,
+                let bounds = entry[kCGWindowBounds as String] as? NSDictionary,
+                let frame = CGRect(dictionaryRepresentation: bounds),
+                (entry[kCGWindowAlpha as String] as? Double ?? 1) > 0
+            else {
+                return nil
+            }
+
+            return OnScreenWindow(processIdentifier: processIdentifier, frame: frame, layer: layer)
+        }
+    }
+
+    private static func accessibilityWindows(of processIdentifiers: [pid_t]) -> [pid_t: [(window: UIElement, frame: CGRect)]] {
+        var windowsByProcess = [pid_t: [(window: UIElement, frame: CGRect)]]()
+        let lock = NSLock()
+
+        DispatchQueue.concurrentPerform(iterations: processIdentifiers.count) { index in
+            let processIdentifier = processIdentifiers[index]
+
+            guard let app = Application(forProcessID: processIdentifier),
+                  let windows = try? app.windows() else {
+                return
+            }
+
+            let framedWindows: [(window: UIElement, frame: CGRect)] = windows.compactMap { window in
+                guard let frame: CGRect = try? window.attribute(.frame) else {
+                    return nil
+                }
+                return (window, frame)
+            }
+
+            lock.lock()
+            windowsByProcess[processIdentifier] = framedWindows
+            lock.unlock()
         }
 
-        guard let focusedWindowFrame: CGRect = try? focusedWindow.attribute(.frame) else {
-            return []
+        return windowsByProcess
+    }
+
+    private static func framesMatch(_ first: CGRect, _ second: CGRect) -> Bool {
+        abs(first.minX - second.minX) < 2 &&
+            abs(first.minY - second.minY) < 2 &&
+            abs(first.width - second.width) < 2 &&
+            abs(first.height - second.height) < 2
+    }
+
+    static func getAccessibleElementsForVisibleWindows(focusedApp: NSRunningApplication?) -> [Element] {
+        let appWindows = onScreenWindows().filter { $0.layer == 0 }
+
+        let windowsByProcess = accessibilityWindows(of: Array(Set(appWindows.map { $0.processIdentifier })))
+
+        var targets = [ScanTarget]()
+        var claimedWindows = [UIElement]()
+
+        for (index, onScreenWindow) in appWindows.enumerated() {
+            let coveringFrames = appWindows[..<index].map { $0.frame }
+
+            guard !coveringFrames.contains(where: { $0.contains(onScreenWindow.frame) }) else {
+                continue
+            }
+
+            guard let match = windowsByProcess[onScreenWindow.processIdentifier]?.first(where: {
+                !claimedWindows.contains($0.window) && framesMatch($0.frame, onScreenWindow.frame)
+            }) else {
+                continue
+            }
+
+            claimedWindows.append(match.window)
+            targets.append(ScanTarget(window: match.window, frame: match.frame, coveringFrames: coveringFrames))
         }
 
-        let elements = getAccessibleElements(in: focusedWindow, frame: focusedWindowFrame)
+        if let focusedApp = focusedApp,
+           let app = Application(focusedApp),
+           let focusedWindow: UIElement = try? app.attribute(.focusedWindow),
+           !claimedWindows.contains(focusedWindow),
+           let focusedWindowFrame: CGRect = try? focusedWindow.attribute(.frame) {
+            targets.insert(ScanTarget(window: focusedWindow, frame: focusedWindowFrame, coveringFrames: []), at: 0)
+        }
 
-        OSLog.main.debug("Found \(elements.count) accessibility elements.")
+        var elementsByTarget = [[Element]](repeating: [], count: targets.count)
+        let lock = NSLock()
+
+        DispatchQueue.concurrentPerform(iterations: targets.count) { index in
+            let target = targets[index]
+
+            let visibleElements = getAccessibleElements(in: target.window, frame: target.frame).filter { element in
+                let center = NSPoint(x: element.frame.midX, y: element.frame.midY).convertToCG()
+                return !target.coveringFrames.contains { $0.contains(center) }
+            }
+
+            lock.lock()
+            elementsByTarget[index] = visibleElements
+            lock.unlock()
+        }
+
+        let elements = elementsByTarget.flatMap { $0 }
+
+        OSLog.main.debug("Found \(elements.count) accessibility elements across \(targets.count) windows.")
 
         return elements
     }
