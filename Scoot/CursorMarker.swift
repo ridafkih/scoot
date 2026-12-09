@@ -128,7 +128,7 @@ struct CursorSpring {
 @MainActor
 final class CursorMarker: NSObject {
 
-    static let ghostOpacity: CGFloat = 0.2
+    static let ghostOpacity: CGFloat = 0.5
 
     private let window = CursorMarkerWindow()
 
