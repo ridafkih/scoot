@@ -79,7 +79,7 @@ When Scoot is in the foreground:
 
 * You can scroll, by pressing the Shift key in conjunction with the arrow key (↑, ↓, ←, →) pointing in the desired scroll direction.
 
-After clicking, any overlaid UI elements (such as the element view, or the grid) will automatically hide. You can also hide these UI elements (and send Scoot to the background) at any time by pressing ⌘H.
+After clicking, any overlaid UI elements (such as the element view, or the grid) will automatically hide, unless you click with `'`, which keeps Scoot open so you can click again. You can also hide these UI elements (and send Scoot to the background) at any time by pressing ⌘H.
 
 Scoot includes a menu bar icon (an illustration of a Vespa-inspired scooter).
 
@@ -161,6 +161,7 @@ _Note:_ ⎋ signifies the Escape key.
 | \        | Double-click left mouse button (at current cursor location)            |
 | [        | Click middle mouse button (at current cursor location)                 |
 | ]        | Click right mouse button (at current cursor location)                  |
+| '        | Click left mouse button, and keep Scoot open for further clicks        |
 
 Scoot will pass along any pressed modifier keys when simulating clicks. This means that Command-click, Option-click, Control-click, and Shift-click are all supported (or any combination thereof). For example, ⌘↵ will Command-click the left mouse button at the current cursor location, ⌥↵ will Option-click, ⌃↵ will Control-click, ⇧↵ will Shift-click, etc.
 
